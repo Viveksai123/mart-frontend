@@ -1,0 +1,51 @@
+export type Role =
+  | "SUPER_ADMIN" | "DISTRICT_MANAGER" | "MANDAL_COORDINATOR" | "VILLAGE_COORDINATOR" | "SALES_ASSOCIATE"
+  | "CUSTOMER" | "DELIVERY_PARTNER" | "WAREHOUSE_MANAGER" | "ACCOUNTS_MANAGER";
+
+export const ALL_ROLES: Role[] = [
+  "SUPER_ADMIN", "DISTRICT_MANAGER", "MANDAL_COORDINATOR", "VILLAGE_COORDINATOR", "SALES_ASSOCIATE",
+  "CUSTOMER", "DELIVERY_PARTNER", "WAREHOUSE_MANAGER", "ACCOUNTS_MANAGER",
+];
+
+export interface User {
+  id: string; email: string; name: string; phone?: string | null; avatarUrl?: string | null; role: Role;
+  referralCode: string; loyaltyPoints: number; monthlyTarget?: string | null; addressLine?: string | null;
+  pincode?: string | null; preferredLang: string; districtId?: string | null; mandalId?: string | null;
+  villageId?: string | null; isActive: boolean; createdAt: string;
+  district?: { id: string; name: string } | null; mandal?: { id: string; name: string } | null; village?: { id: string; name: string } | null;
+  _count?: { orders: number; referrals: number };
+}
+
+export interface Category { id: string; name: string; nameTe?: string | null; slug: string; icon?: string | null; sortOrder: number; _count?: { products: number } }
+
+export interface Product {
+  id: string; sku: string; barcode?: string | null; name: string; nameTe?: string | null; description?: string | null;
+  unit: string; mrp: string; price: string; groupPrice?: string | null; purchasePrice?: string | null; stock: number;
+  lowStockThreshold: number; imageUrl?: string | null; isActive: boolean; commissionEligible: boolean; categoryId: string;
+  category?: { id: string; name: string; nameTe?: string | null; slug: string };
+}
+
+export type OrderStatus = "PENDING" | "CONFIRMED" | "PACKED" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED" | "RETURNED";
+export type PaymentStatus = "PENDING" | "SUBMITTED" | "PAID" | "FAILED" | "REFUNDED";
+
+export interface OrderItem { id: string; productId: string; name: string; unit: string; qty: number; mrp: string; price: string; total: string }
+
+export interface Order {
+  id: string; orderNo: string; userId: string; type: "INDIVIDUAL" | "GROUP"; status: OrderStatus; paymentStatus: PaymentStatus;
+  paymentMethod: "COD" | "UPI"; subtotal: string; discount: string; deliveryFee: string; total: string; pointsUsed: number;
+  pointsEarned: number; couponCode?: string | null; customerName: string; phone: string; addressLine: string; pincode?: string | null;
+  notes?: string | null; createdAt: string; deliveredAt?: string | null; items: OrderItem[];
+  payments?: { id: string; status: PaymentStatus; utr?: string | null; amount: string; method: string; verifiedAt?: string | null; note?: string | null }[];
+  delivery?: { id: string; status: string; scheduledAt?: string | null; partner?: { id?: string; name: string; phone?: string | null } | null } | null;
+  user?: { id: string; name: string; email: string; phone?: string | null };
+  createdBy?: { name: string; referralCode: string } | null; referrer?: { name: string; referralCode: string } | null;
+  village?: { name: string; mandal?: { name: string; district?: { name: string } } } | null;
+  groupOrder?: { id: string; name: string; code: string } | null;
+  returns?: { id: string; status: string; reason: string }[];
+}
+
+export interface District { id: string; name: string; nameTe?: string | null; mandals: Mandal[] }
+export interface Mandal { id: string; name: string; districtId: string; villages: Village[] }
+export interface Village { id: string; name: string; mandalId: string; pincode?: string | null; mandal?: { name: string; district?: { name: string } } }
+
+export type Settings = Record<string, string>;
