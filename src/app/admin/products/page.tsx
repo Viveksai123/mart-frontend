@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Pencil, Plus } from "lucide-react";
-import { Badge, Button, Field, Input, Modal, PageHeader, Select, Spinner, Table, Td, Textarea, useToast } from "@/components/ui";
+import { Badge, Button, Field, Input, Modal, PageHeader, Select, Spinner, Table, Td, Textarea, useToast, Pagination, SearchBox } from "@/components/ui";
+import { useDebounced, usePaged } from "@/lib/paging";
 import { api } from "@/lib/api";
 import { discountPct, inr } from "@/lib/format";
 import type { Category, Product } from "@/lib/types";
@@ -10,7 +11,6 @@ const empty = { name: "", nameTe: "", description: "", categoryId: "", unit: "1 
 
 export default function AdminProducts() {
   const toast = useToast();
-  const [products, setProducts] = useState<Product[] | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
   const [edit, setEdit] = useState<Product | "new" | null>(null);
   const [form, setForm] = useState(empty);
@@ -18,9 +18,10 @@ export default function AdminProducts() {
   const [cat, setCat] = useState({ name: "", nameTe: "", icon: "" });
   const [filter, setFilter] = useState("");
 
-  const load = () => api<Product[]>("/products?all=1").then(setProducts);
+  const [q, setQ] = useState("");
+  const paged = usePaged<Product>("/products", { all: "1", categoryId: filter, q: useDebounced(q).trim() });
+  const load = paged.reload;
   useEffect(() => {
-    load();
     api<Category[]>("/categories").then(setCats);
   }, []);
 
@@ -65,7 +66,7 @@ export default function AdminProducts() {
   };
 
   const f = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
-  const list = products?.filter((p) => !filter || p.categoryId === filter);
+  const list = paged.items;
 
   return (
     <div>
@@ -74,10 +75,13 @@ export default function AdminProducts() {
           <Button variant="outline" onClick={() => setCatOpen(true)}>Add category</Button>
           <Button onClick={() => open("new")}><Plus className="h-4 w-4" /> Add product</Button>
         </>} />
-      <Select value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-4 w-auto" aria-label="Category filter">
-        <option value="">All categories</option>
-        {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </Select>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <SearchBox value={q} onChange={setQ} placeholder="Product name, Telugu name, SKU or barcode" />
+        <Select value={filter} onChange={(e) => setFilter(e.target.value)} className="w-auto" aria-label="Category filter">
+          <option value="">All categories</option>
+          {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </Select>
+      </div>
       {!list ? <Spinner /> : (
         <Table head={["Item", "Unit", "MRP", "Selling", "Group", "Margin", "Stock", ""]} empty={!list.length}>
           {list.map((p) => {
@@ -96,6 +100,7 @@ export default function AdminProducts() {
           })}
         </Table>
       )}
+      <Pagination page={paged.page} pages={paged.pages} total={paged.total} pageSize={paged.pageSize} onPage={paged.setPage} onPageSize={paged.setPageSize} loading={paged.loading} />
 
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit === "new" ? "Add product" : "Edit product"} wide>
         <form onSubmit={save} className="grid gap-3 sm:grid-cols-3">

@@ -61,7 +61,7 @@ export default function AdminDashboard() {
             <StatCard label="Total revenue (paid)" value={inr(d.totals.revenue)} icon={<IndianRupee className="h-5 w-5" />} sub={`${d.totals.paidOrders} paid orders`} />
             <StatCard label={`Sales – ${days} days`} value={inr(d.totals.periodSales)} icon={<ShoppingBag className="h-5 w-5" />} tone="blue" sub={`${d.totals.periodOrders} orders`} />
             <StatCard label="Customers" value={d.totals.customers} icon={<Users className="h-5 w-5" />} tone="yellow" />
-            <Link href="/admin/orders?paymentStatus=SUBMITTED"><StatCard label="Payments to verify" value={d.totals.pendingPayments} icon={<Wallet className="h-5 w-5" />} tone={d.totals.pendingPayments ? "red" : "green"} /></Link>
+            <Link href="/admin/orders?view=requests"><StatCard label="Payments to approve" value={d.totals.pendingPayments} icon={<Wallet className="h-5 w-5" />} tone={d.totals.pendingPayments ? "red" : "green"} /></Link>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <Link href="/admin/inventory"><StatCard label="Low stock items" value={d.totals.lowStock} icon={<AlertTriangle className="h-5 w-5" />} tone={d.totals.lowStock ? "red" : "green"} /></Link>

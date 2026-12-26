@@ -28,7 +28,7 @@ export interface Product {
   category?: { id: string; name: string; nameTe?: string | null; slug: string };
 }
 
-export type OrderStatus = "PENDING" | "CONFIRMED" | "PACKED" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED" | "RETURNED";
+export type OrderStatus = "PAYMENT_REVIEW" | "PENDING" | "CONFIRMED" | "PACKED" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED" | "RETURNED";
 export type PaymentStatus = "PENDING" | "SUBMITTED" | "PAID" | "FAILED" | "REFUNDED";
 
 export interface OrderItem { id: string; productId: string; name: string; unit: string; qty: number; mrp: string; price: string; total: string }
@@ -38,7 +38,7 @@ export interface Order {
   paymentMethod: "COD" | "UPI"; subtotal: string; discount: string; deliveryFee: string; total: string; pointsUsed: number;
   pointsEarned: number; couponCode?: string | null; customerName: string; phone: string; addressLine: string; pincode?: string | null;
   notes?: string | null; createdAt: string; deliveredAt?: string | null; items: OrderItem[];
-  payments?: { id: string; status: PaymentStatus; utr?: string | null; amount: string; method: string; verifiedAt?: string | null; note?: string | null }[];
+  payments?: { id: string; status: PaymentStatus; utr?: string | null; amount: string; method: string; verifiedAt?: string | null; note?: string | null; _count?: { proofs: number } }[];
   delivery?: { id: string; status: string; scheduledAt?: string | null; reportedAt?: string | null; partner?: { id?: string; name: string; phone?: string | null } | null } | null;
   user?: { id: string; name: string; email: string; phone?: string | null };
   createdBy?: { name: string; referralCode: string } | null; referrer?: { name: string; referralCode: string } | null;

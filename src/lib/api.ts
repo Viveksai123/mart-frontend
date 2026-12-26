@@ -65,3 +65,15 @@ export async function download(path: string, fallbackName: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Fetch a private file (e.g. payment screenshot) with the login token → object URL for <img> */
+export async function fetchBlobUrl(path: string) {
+  const token = tokenStore.get();
+  const res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, cache: "no-store" });
+  if (!res.ok) {
+    let msg = "Could not load file";
+    try { msg = (await res.json())?.message || msg; } catch { /* not JSON */ }
+    throw new ApiError(Array.isArray(msg) ? msg.join(", ") : msg, res.status);
+  }
+  return URL.createObjectURL(await res.blob());
+}

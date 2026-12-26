@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Button, Card, cx, Field, Input, Modal, PageHeader, Select, Table, Td, useToast } from "@/components/ui";
+import { Button, Card, cx, Field, Input, Modal, PageHeader, Pagination, SearchBox, Select, Table, Td, useToast } from "@/components/ui";
+import { useDebounced, usePaged } from "@/lib/paging";
 import { api } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
 import { useAuth } from "@/lib/auth";
@@ -22,10 +23,18 @@ export default function Commissions() {
   const isAdmin = user?.role === "SUPER_ADMIN";
   const [tab, setTab] = useState<Tab>("ledger");
   const [rules, setRules] = useState<Rule[]>([]);
-  const [ledger, setLedger] = useState<Ledger[]>([]);
-  const [payouts, setPayouts] = useState<Payout[]>([]);
-  const [fees, setFees] = useState<Fee[]>([]);
   const [status, setStatus] = useState("PENDING");
+  const [q, setQ] = useState("");
+  const [payStatus, setPayStatus] = useState("");
+  const dq = useDebounced(q).trim();
+  // Each tab pages on the server; search covers all records
+  const ledgerP = usePaged<Ledger>("/commissions/ledger", { status, q: dq }, { enabled: tab === "ledger", pageSize: 50 });
+  const payoutsP = usePaged<Payout>("/commissions/payouts", { status: payStatus, q: dq }, { enabled: tab === "payouts" });
+  const feesP = usePaged<Fee>("/commissions/service-fees", { q: dq }, { enabled: tab === "fees" });
+  const requestedP = usePaged<Payout>("/commissions/payouts", { status: "REQUESTED" }, { pageSize: 5 });
+  const ledger = ledgerP.items ?? [];
+  const payouts = payoutsP.items ?? [];
+  const fees = feesP.items ?? [];
   const [sel, setSel] = useState<string[]>([]);
   const [payDone, setPayDone] = useState<Payout | null>(null);
   const [ref, setRef] = useState("");
@@ -33,14 +42,12 @@ export default function Commissions() {
   const [people, setPeople] = useState<User[]>([]);
   const [m, setM] = useState({ userId: "", type: "BONUS", amount: "", note: "", period: new Date().toISOString().slice(0, 7) });
 
+  const loadRules = () => api<Rule[]>("/commissions/rules").then(setRules).catch(() => {});
+  useEffect(() => { loadRules(); }, []);
   const load = () => {
-    api<Ledger[]>(`/commissions/ledger${status ? `?status=${status}` : ""}`).then(setLedger);
-    api<Payout[]>("/commissions/payouts").then(setPayouts);
-    api<Fee[]>("/commissions/service-fees").then(setFees);
-    api<Rule[]>("/commissions/rules").then(setRules);
+    ledgerP.reload(); payoutsP.reload(); feesP.reload(); requestedP.reload(); loadRules();
     setSel([]);
   };
-  useEffect(load, [status]); // eslint-disable-line
 
   const run = async (fn: () => Promise<unknown>, msg: string) => {
     try { await fn(); toast(msg); load(); } catch (e) { toast((e as Error).message, "error"); }
@@ -50,12 +57,12 @@ export default function Commissions() {
     run(() => api(`/commissions/rules/${r.type}`, { method: "PUT", body: patch }), "Rate updated");
 
   const openManual = async () => {
-    setPeople((await api<User[]>("/users")).filter((u) => u.role !== "CUSTOMER"));
+    setPeople((await api<User[]>("/users")).filter((u) => u.role !== "CUSTOMER")); // full list for the picker
     setManual(true);
   };
 
   const pending = ledger.filter((l) => l.status === "PENDING");
-  const tabs: [Tab, string][] = [["ledger", "Commission ledger"], ["payouts", `Payouts (${payouts.filter((p) => p.status === "REQUESTED").length})`], ["fees", "Service fees"], ["rules", "Rates"]];
+  const tabs: [Tab, string][] = [["ledger", "Commission ledger"], ["payouts", `Payouts${requestedP.total ? ` (${requestedP.total} requested)` : ""}`], ["fees", "Service fees"], ["rules", "Rates"]];
 
   return (
     <div>
@@ -68,18 +75,19 @@ export default function Commissions() {
         </p>
       )}
       <div className="mb-4 flex flex-wrap gap-2">
-        {tabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={cx("rounded-lg border px-4 py-1.5 text-sm font-medium", tab === k ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>{l}</button>)}
+        {tabs.map(([k, l]) => <button key={k} onClick={() => { setTab(k); setSel([]); }} className={cx("rounded-lg border px-4 py-1.5 text-sm font-medium", tab === k ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>{l}</button>)}
       </div>
 
       {tab === "ledger" && (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Select value={status} onChange={(e) => setStatus(e.target.value)} className="w-auto" aria-label="Status">
+            <SearchBox value={q} onChange={setQ} placeholder="Member, email, ID, order no or note" />
+            <Select value={status} onChange={(e) => { setStatus(e.target.value); setSel([]); }} className="w-auto" aria-label="Status">
               <option value="">All</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REVERSED">Reversed</option>
             </Select>
             {pending.length > 0 && (
               <>
-                <Button variant="outline" size="sm" onClick={() => setSel(sel.length === pending.length ? [] : pending.map((l) => l.id))}>{sel.length === pending.length ? "Clear" : "Select all pending"}</Button>
+                <Button variant="outline" size="sm" onClick={() => setSel(sel.length === pending.length ? [] : pending.map((l) => l.id))}>{sel.length === pending.length ? "Clear" : "Select pending on this page"}</Button>
                 <Button size="sm" disabled={!sel.length} onClick={() => run(() => api("/commissions/ledger/approve", { body: { ids: sel } }), `${sel.length} entries approved`)}>Approve {sel.length || ""}</Button>
               </>
             )}
@@ -96,10 +104,18 @@ export default function Commissions() {
               </tr>
             ))}
           </Table>
+          <Pagination page={ledgerP.page} pages={ledgerP.pages} total={ledgerP.total} pageSize={ledgerP.pageSize} onPage={(n) => { ledgerP.setPage(n); setSel([]); }} onPageSize={ledgerP.setPageSize} loading={ledgerP.loading} />
         </>
       )}
 
       {tab === "payouts" && (
+        <>
+        <div className="mb-3 flex flex-wrap gap-2">
+          <SearchBox value={q} onChange={setQ} placeholder="Member, email, phone or UPI ID" />
+          <Select value={payStatus} onChange={(e) => setPayStatus(e.target.value)} className="w-auto" aria-label="Payout status">
+            <option value="">All</option>{["REQUESTED", "APPROVED", "PAID", "REJECTED"].map((x) => <option key={x} value={x}>{pretty(x)}</option>)}
+          </Select>
+        </div>
         <Table head={["Requested", "Member", "Amount", "UPI ID", "Status", "Actions"]} empty={!payouts.length}>
           {payouts.map((p) => (
             <tr key={p.id}>
@@ -116,9 +132,13 @@ export default function Commissions() {
             </tr>
           ))}
         </Table>
+        <Pagination page={payoutsP.page} pages={payoutsP.pages} total={payoutsP.total} pageSize={payoutsP.pageSize} onPage={payoutsP.setPage} onPageSize={payoutsP.setPageSize} loading={payoutsP.loading} />
+        </>
       )}
 
       {tab === "fees" && (
+        <>
+        <div className="mb-3 flex"><SearchBox value={q} onChange={setQ} placeholder="Member, email, description or period" /></div>
         <Table head={["Period", "Member", "Description", "Amount", "Status", ""]} empty={!fees.length}>
           {fees.map((f) => (
             <tr key={f.id}>
@@ -127,6 +147,8 @@ export default function Commissions() {
             </tr>
           ))}
         </Table>
+        <Pagination page={feesP.page} pages={feesP.pages} total={feesP.total} pageSize={feesP.pageSize} onPage={feesP.setPage} onPageSize={feesP.setPageSize} loading={feesP.loading} />
+        </>
       )}
 
       {tab === "rules" && (

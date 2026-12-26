@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3, Boxes, ClipboardList, FileClock, FileSpreadsheet, IndianRupee, LifeBuoy, MapPinned, Package, Settings, Ticket, Truck, Users, UsersRound,
+  BarChart3, Boxes, ClipboardList, DatabaseZap, FileClock, FileSpreadsheet, IndianRupee, LifeBuoy, MapPinned, Package, Settings, Ticket, Truck, Users, UsersRound,
 } from "lucide-react";
 import { RequireAuth } from "@/components/RequireAuth";
 import { cx } from "@/components/ui";
@@ -27,6 +27,7 @@ export const NAV: { href: string; label: string; icon: typeof BarChart3; roles: 
   { href: "/admin/locations", label: "Districts & Villages", icon: MapPinned, roles: [A] },
   { href: "/admin/settings", label: "Settings", icon: Settings, roles: [A] },
   { href: "/admin/audit", label: "Audit Logs", icon: FileClock, roles: [A] },
+  { href: "/admin/maintenance", label: "Clear data", icon: DatabaseZap, roles: [A] },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

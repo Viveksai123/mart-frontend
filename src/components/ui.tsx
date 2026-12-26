@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -150,6 +150,67 @@ export function Table({ head, children, empty }: { head: React.ReactNode[]; chil
   );
 }
 export const Td = ({ children, className }: { children?: React.ReactNode; className?: string }) => <td className={cx("px-4 py-3 align-top", className)}>{children}</td>;
+
+/* ───── Pagination ───── */
+function pageList(page: number, pages: number): (number | "…")[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const out: (number | "…")[] = [1];
+  const from = Math.max(2, page - 1), to = Math.min(pages - 1, page + 1);
+  if (from > 2) out.push("…");
+  for (let i = from; i <= to; i++) out.push(i);
+  if (to < pages - 1) out.push("…");
+  out.push(pages);
+  return out;
+}
+
+export function Pagination({ page, pages, total, pageSize, onPage, onPageSize, loading, sizes = [10, 25, 50, 100], className }: {
+  page: number; pages: number; total: number; pageSize: number; onPage: (p: number) => void; onPageSize?: (n: number) => void; loading?: boolean; sizes?: number[]; className?: string;
+}) {
+  if (total === 0) return null;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(total, page * pageSize);
+  const btn = "inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+  return (
+    <nav className={cx("mt-3 flex flex-wrap items-center justify-between gap-3 text-[13px] text-gray-600", className)} aria-label="Pagination">
+      <div className="flex items-center gap-3">
+        <span className="tabular-nums">
+          Showing <b className="font-medium text-gray-900">{from.toLocaleString("en-IN")}–{to.toLocaleString("en-IN")}</b> of <b className="font-medium text-gray-900">{total.toLocaleString("en-IN")}</b>
+        </span>
+        {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-gray-400" aria-label="Loading" />}
+        {onPageSize && (
+          <label className="flex items-center gap-1.5">
+            <span className="hidden sm:inline">Rows</span>
+            <select value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))} className="h-8 rounded-md border border-gray-300 bg-white px-1.5 text-[13px] outline-none focus:border-brand-500" aria-label="Rows per page">
+              {sizes.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      {pages > 1 && (
+        <div className="flex items-center gap-1">
+          <button className={cx(btn, "border-gray-300 bg-white hover:bg-gray-50")} onClick={() => onPage(page - 1)} disabled={page <= 1 || loading} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></button>
+          {pageList(page, pages).map((p, i) => p === "…" ? (
+            <span key={`e${i}`} className="px-1 text-gray-400">…</span>
+          ) : (
+            <button key={p} onClick={() => onPage(p)} disabled={loading} aria-current={p === page ? "page" : undefined}
+              className={cx(btn, "tabular-nums", p === page ? "border-brand-800 bg-brand-800 text-white" : "border-gray-300 bg-white hover:bg-gray-50")}>{p}</button>
+          ))}
+          <button className={cx(btn, "border-gray-300 bg-white hover:bg-gray-50")} onClick={() => onPage(page + 1)} disabled={page >= pages || loading} aria-label="Next page"><ChevronRight className="h-4 w-4" /></button>
+        </div>
+      )}
+    </nav>
+  );
+}
+
+/** Search input with icon, used above admin tables */
+export function SearchBox({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+  return (
+    <div className={cx("relative min-w-56 flex-1", className)}>
+      <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder || "Search"} className={cx(inputCls, "pl-9")} />
+    </div>
+  );
+}
 
 /* ───── Toasts ───── */
 type Toast = { id: number; msg: string; type: "success" | "error" };

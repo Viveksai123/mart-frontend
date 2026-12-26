@@ -1,11 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Banknote, MapPin, QrCode, Store, Truck } from "lucide-react";
+import { ArrowLeft, Banknote, MapPin, QrCode, Store, Truck } from "lucide-react";
 import { DeliveryLocation, type ServiceCheck } from "@/components/DeliveryLocation";
 import type { LL } from "@/components/map";
 import { OrderWindowBanner } from "@/components/OrderWindowBanner";
 import { RequireAuth } from "@/components/RequireAuth";
+import { UpiPay } from "@/components/UpiPay";
 import { Button, Card, cx, Field, Input, Select, Textarea, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -36,6 +37,7 @@ function CheckoutInner() {
     notes: "",
   });
   const [method, setMethod] = useState<"UPI" | "COD">("UPI");
+  const [quote, setQuote] = useState<{ total: number; ref: string } | null>(null);
   const [deliveryMethod, setDeliveryMethod] = useState<"DOORSTEP" | "COLLECTION" | "SHOP_PICKUP">("DOORSTEP");
   const [location, setLocation] = useState<LL | null>(!forOther && user?.latitude != null && user?.longitude != null ? [user.latitude, user.longitude] : null);
   const [service, setService] = useState<ServiceCheck | null>(null);
@@ -97,13 +99,7 @@ function CheckoutInner() {
     }
   };
 
-  const place = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (locationProblem) return toast(locationProblem, "error");
-    setBusy(true);
-    try {
-      const order = await api<Order>("/orders", {
-        body: {
+  const orderBody = () => ({
           items: lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
           paymentMethod: payMethod,
           deliveryMethod: context.groupOrderId ? "DOORSTEP" : deliveryMethod,
@@ -118,16 +114,51 @@ function CheckoutInner() {
           pointsToUse: points || undefined,
           customerId: context.customerId,
           groupOrderId: context.groupOrderId,
-        },
-      });
-      clear();
-      toast(t("orderPlaced"));
-      router.replace(`/orders/${order.id}`);
+  });
+
+  /**
+   * UPI is pay-first: get the exact amount from the server → customer pays → sends UTR + screenshot.
+   * Only then is a payment request created; accounts approves it and it becomes an order.
+   */
+  const place = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (locationProblem) return toast(locationProblem, "error");
+    setBusy(true);
+    try {
+      if (payMethod === "UPI") {
+        setQuote(await api<{ total: number; ref: string }>("/orders/quote", { body: orderBody() }));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        const order = await api<Order>("/orders", { body: orderBody() });
+        clear();
+        toast(t("orderPlaced"));
+        router.replace(`/orders/${order.id}`);
+      }
     } catch (err) {
       toast((err as Error).message, "error");
-      setBusy(false);
     }
+    setBusy(false);
   };
+
+  const sendPayment = async ({ utr, screenshot }: { utr: string; screenshot: string }) => {
+    const order = await api<Order>("/orders", { body: { ...orderBody(), utr, screenshot, ref: quote!.ref, paidAmount: quote!.total } });
+    clear();
+    toast(L("Payment sent. Your order is confirmed once our team approves it.", "చెల్లింపు పంపారు. మా బృందం ఆమోదించిన తర్వాత ఆర్డర్ కన్ఫర్మ్ అవుతుంది."));
+    router.replace(`/orders/${order.id}`);
+  };
+
+  if (quote)
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+        <button type="button" onClick={() => setQuote(null)} className="flex items-center gap-1 text-sm font-medium text-brand-700"><ArrowLeft className="h-4 w-4" /> {L("Back to order details", "ఆర్డర్ వివరాలకు వెనక్కి")}</button>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">{L("Pay to place your order", "ఆర్డర్ కోసం చెల్లించండి")}</h1>
+        <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          {L("Your order is created only after payment. Pay the exact amount, then send the UTR number and screenshot. Our accounts team checks it and confirms your order.",
+            "చెల్లింపు తర్వాతే ఆర్డర్ అవుతుంది. ఖచ్చితమైన మొత్తం చెల్లించి UTR నంబర్, స్క్రీన్‌షాట్ పంపండి. మా అకౌంట్స్ బృందం తనిఖీ చేసి ఆర్డర్ కన్ఫర్మ్ చేస్తుంది.")}
+        </p>
+        <UpiPay amount={quote.total} reference={quote.ref} onSubmit={sendPayment} />
+      </div>
+    );
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
 
@@ -215,9 +246,10 @@ function CheckoutInner() {
           )}
           {payMethod === "UPI" && (
             <ol className="mt-3 list-decimal space-y-0.5 pl-5 text-xs text-gray-600">
-              <li>{L("Place the order – you will see our business UPI QR.", "ఆర్డర్ చేయండి – మా వ్యాపార UPI QR కనిపిస్తుంది.")}</li>
+              <li>{L("Tap Continue to pay – you will see our UPI QR with the exact amount.", "చెల్లింపుకు కొనసాగండి నొక్కండి – ఖచ్చితమైన మొత్తంతో UPI QR కనిపిస్తుంది.")}</li>
               <li>{L("Pay with PhonePe, Google Pay, Paytm or any UPI app.", "PhonePe, Google Pay, Paytm లేదా ఏదైనా UPI యాప్‌తో చెల్లించండి.")}</li>
-              <li>{L("Enter the 12-digit UTR number. Our team verifies it, then your order is confirmed.", "12 అంకెల UTR నంబర్ ఇవ్వండి. మా బృందం తనిఖీ చేసిన తర్వాత ఆర్డర్ కన్ఫర్మ్ అవుతుంది.")}</li>
+              <li>{L("Send the 12-digit UTR number and the payment screenshot.", "12 అంకెల UTR నంబర్, చెల్లింపు స్క్రీన్‌షాట్ పంపండి.")}</li>
+              <li>{L("Our accounts team approves the payment – then your order is created.", "మా అకౌంట్స్ బృందం ఆమోదించిన తర్వాత ఆర్డర్ అవుతుంది.")}</li>
             </ol>
           )}
         </Card>
@@ -250,7 +282,7 @@ function CheckoutInner() {
           {deliveryFee > 0 && deliveryMethod === "DOORSTEP" && <p className="text-xs text-gray-500">{L(`Free doorstep delivery from ${inr(settings.free_delivery_above)}`, `${inr(settings.free_delivery_above)} నుంచి ఉచిత డోర్ డెలివరీ`)}</p>}
           <div className="flex justify-between border-t border-gray-100 pt-2 text-lg font-bold"><span>{t("total")}</span><span>{inr(total)}</span></div>
         </div>
-        <Button type="submit" size="lg" loading={busy} disabled={closed} className="mt-4 w-full">{closed ? L("Orders are closed now", "ప్రస్తుతం ఆర్డర్లు మూసి ఉన్నాయి") : `${t("placeOrder")} · ${inr(total)}`}</Button>
+        <Button type="submit" size="lg" loading={busy} disabled={closed} className="mt-4 w-full">{closed ? L("Orders are closed now", "ప్రస్తుతం ఆర్డర్లు మూసి ఉన్నాయి") : payMethod === "UPI" ? `${L("Continue to pay", "చెల్లింపుకు కొనసాగండి")} · ${inr(total)}` : `${t("placeOrder")} · ${inr(total)}`}</Button>
         <p className="mt-2 text-center text-xs text-gray-500">{L("Shopping credits are added after delivery.", "డెలివరీ తర్వాత షాపింగ్ క్రెడిట్లు జమ అవుతాయి.")}</p>
       </Card>
     </form>

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import { Badge, Button, Field, Input, Modal, PageHeader, Select, Table, Td, useToast } from "@/components/ui";
+import { Badge, Button, Field, Input, Modal, PageHeader, Pagination, SearchBox, Select, Table, Td, useToast } from "@/components/ui";
+import { useClientPage } from "@/lib/paging";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { date, inr } from "@/lib/format";
@@ -12,6 +13,10 @@ export default function Coupons() {
   const { user } = useAuth();
   const toast = useToast();
   const [list, setList] = useState<Coupon[]>([]);
+  const [q, setQ] = useState("");
+  const ql = q.trim().toLowerCase();
+  // coupon list is small: load all, search the whole list, then page in the browser
+  const pg = useClientPage(list.filter((c) => !ql || c.code.toLowerCase().includes(ql) || (c.description ?? "").toLowerCase().includes(ql)));
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ code: "", description: "", discountType: "PERCENT", value: "", minOrder: "", maxDiscount: "", maxUses: "", expiresAt: "" });
   const load = () => api<Coupon[]>("/coupons").then(setList).catch(() => {});
@@ -43,8 +48,9 @@ export default function Coupons() {
     <div>
       <PageHeader title="Coupons" sub="Discount codes customers can apply at checkout"
         actions={user?.role === "SUPER_ADMIN" && <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> New coupon</Button>} />
-      <Table head={["Code", "Discount", "Min order", "Used", "Expires", "Status", ""]} empty={!list.length}>
-        {list.map((c) => (
+      <div className="mb-4 flex"><SearchBox value={q} onChange={setQ} placeholder="Coupon code or description" /></div>
+      <Table head={["Code", "Discount", "Min order", "Used", "Expires", "Status", ""]} empty={!pg.items.length}>
+        {pg.items.map((c) => (
           <tr key={c.id}>
             <Td className="font-mono font-bold">{c.code}<p className="font-sans text-xs font-normal text-gray-500">{c.description}</p></Td>
             <Td>{c.discountType === "PERCENT" ? `${Number(c.value)}%` : inr(c.value)}{c.maxDiscount ? ` (max ${inr(c.maxDiscount)})` : ""}</Td>
@@ -54,6 +60,7 @@ export default function Coupons() {
           </tr>
         ))}
       </Table>
+      <Pagination page={pg.page} pages={pg.pages} total={pg.total} pageSize={pg.pageSize} onPage={pg.setPage} onPageSize={pg.setPageSize} />
       <Modal open={open} onClose={() => setOpen(false)} title="New coupon">
         <form onSubmit={save} className="grid grid-cols-2 gap-3">
           <Field label="Code"><Input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} required minLength={3} /></Field>

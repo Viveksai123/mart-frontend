@@ -7,6 +7,7 @@ import { LogoMark } from "@/components/Logo";
 import { OrderTracker } from "@/components/OrderTracker";
 import { RequireAuth } from "@/components/RequireAuth";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ProofImage } from "@/components/ProofImage";
 import { UpiPay } from "@/components/UpiPay";
 import { Button, Card, Field, Modal, Spinner, Textarea, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -76,17 +77,27 @@ function OrderInner() {
         </div>
         <OrderTracker status={order.status} />
         {order.paymentStatus === "SUBMITTED" && (
-          <p className="mt-4 rounded-xl bg-sun-100 px-4 py-3 text-sm">Payment reference <b className="font-mono">{latestPayment?.utr}</b> received. Our team is verifying it.</p>
+          <div className="mt-4 rounded-xl bg-sun-100 px-4 py-3 text-sm">
+            <p>Payment reference <b className="font-mono">{latestPayment?.utr}</b> and screenshot received. Our accounts team is checking it{order.status === "PAYMENT_REVIEW" ? " – your order is confirmed as soon as it is approved" : ""}.</p>
+            {mine && (latestPayment?._count?.proofs ?? 0) > 0 && (
+              <details className="mt-2"><summary className="cursor-pointer text-xs font-medium text-brand-700">View my screenshot</summary><div className="mt-2 max-w-xs"><ProofImage orderId={order.id} /></div></details>
+            )}
+          </div>
         )}
         {order.paymentStatus === "FAILED" && (
-          <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">We could not verify your payment{latestPayment?.note ? `: ${latestPayment.note}` : ""}. Please pay again or contact support.</p>
+          <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">We could not verify your payment{latestPayment?.note ? `: ${latestPayment.note}` : ""}. If you already paid, check the UTR and send it again with a clear screenshot below. Otherwise contact support.</p>
         )}
         {order.delivery?.partner && order.status === "OUT_FOR_DELIVERY" && (
           <p className="mt-4 text-sm">Delivery partner: <b>{order.delivery.partner.name}</b> {order.delivery.partner.phone && <a className="text-brand-700 underline" href={`tel:${order.delivery.partner.phone}`}>{order.delivery.partner.phone}</a>}</p>
         )}
       </Card>
 
-      {needsPay && mine && <div className="no-print"><UpiPay order={order} onPaid={setOrder} /></div>}
+      {needsPay && mine && (
+        <div className="no-print">
+          <UpiPay amount={order.total} reference={order.orderNo} submitLabel="Send payment proof again"
+            onSubmit={async (p) => { setOrder(await api<Order>(`/orders/${order.id}/payment`, { body: p })); toast("Payment proof sent. We will check it shortly."); }} />
+        </div>
+      )}
 
       {/* Invoice (also used for printing) */}
       <Card>
@@ -148,7 +159,7 @@ function OrderInner() {
 
       {mine && (
         <div className="no-print flex flex-wrap gap-2">
-          {["PENDING", "CONFIRMED"].includes(order.status) && <Button variant="danger" onClick={cancel}>Cancel order</Button>}
+          {(["PENDING", "CONFIRMED"].includes(order.status) || (order.status === "PAYMENT_REVIEW" && order.paymentStatus === "FAILED")) && <Button variant="danger" onClick={cancel}>{order.status === "PAYMENT_REVIEW" ? "Cancel request" : "Cancel order"}</Button>}
           {order.status === "DELIVERED" && !order.returns?.some((r) => ["REQUESTED", "APPROVED"].includes(r.status)) && (
             <Button variant="outline" onClick={() => setModal("return")}>Request return / refund</Button>
           )}

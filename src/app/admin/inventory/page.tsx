@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Plus, ScanBarcode, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Badge, Button, Card, cx, Field, Input, Modal, PageHeader, Select, Table, Td, useToast } from "@/components/ui";
+import { Badge, Button, Card, cx, Field, Input, Modal, PageHeader, Pagination, SearchBox, Select, Table, Td, useToast } from "@/components/ui";
+import { useClientPage, useDebounced, usePaged } from "@/lib/paging";
 import { api } from "@/lib/api";
 import { date, dateTime, inr, pretty } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -16,9 +17,15 @@ export default function Inventory() {
   const [stock, setStock] = useState<(Product & { category: { name: string } })[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [alerts, setAlerts] = useState<{ lowStock: Product[]; expiring: { id: string; batchNo: string; qtyRemaining: number; expiryDate: string; product: { name: string; unit: string } }[] }>({ lowStock: [], expiring: [] });
-  const [pos, setPos] = useState<{ id: string; poNumber: string; status: string; total: string; createdAt: string; supplier: { name: string }; items: { id: string; qty: number; unitCost: string; product: { name: string; unit: string } }[] }[]>([]);
-  const [batches, setBatches] = useState<{ id: string; batchNo: string; qtyReceived: number; qtyRemaining: number; purchasePrice?: string; expiryDate?: string; receivedAt: string; product: { name: string; unit: string }; supplier?: { name: string } }[]>([]);
-  const [moves, setMoves] = useState<{ id: string; type: string; qty: number; reason?: string; createdAt: string; product: { name: string; unit: string }; user?: { name: string } }[]>([]);
+  const [q, setQ] = useState("");
+  const dq = useDebounced(q).trim();
+  // Large, growing lists page on the server (search covers all rows)
+  const posP = usePaged<{ id: string; poNumber: string; status: string; total: string; createdAt: string; supplier: { name: string }; items: { id: string; qty: number; unitCost: string; product: { name: string; unit: string } }[] }>("/inventory/purchase-orders", { q: dq }, { enabled: tab === "po" });
+  const batchesP = usePaged<{ id: string; batchNo: string; qtyReceived: number; qtyRemaining: number; purchasePrice?: string; expiryDate?: string; receivedAt: string; product: { name: string; unit: string }; supplier?: { name: string } }>("/inventory/batches", { q: dq }, { enabled: tab === "batches" });
+  const movesP = usePaged<{ id: string; type: string; qty: number; reason?: string; createdAt: string; product: { name: string; unit: string }; user?: { name: string } }>("/inventory/movements", { q: dq }, { enabled: tab === "movements", pageSize: 50 });
+  const pos = posP.items ?? [];
+  const batches = batchesP.items ?? [];
+  const moves = movesP.items ?? [];
 
   const [scan, setScan] = useState("");
   const [moveFor, setMoveFor] = useState<Product | null>(null);
@@ -33,10 +40,18 @@ export default function Inventory() {
   const loaders: Record<Tab, () => void> = {
     stock: () => api<typeof stock>("/inventory/stock").then(setStock),
     alerts: () => api<typeof alerts>("/inventory/alerts").then(setAlerts),
-    po: () => api<typeof pos>("/inventory/purchase-orders").then(setPos),
+    po: () => posP.reload(),
     suppliers: () => api<Supplier[]>("/inventory/suppliers").then(setSuppliers),
-    batches: () => api<typeof batches>("/inventory/batches").then(setBatches),
-    movements: () => api<typeof moves>("/inventory/movements").then(setMoves),
+    batches: () => batchesP.reload(),
+    movements: () => movesP.reload(),
+  };
+  // Small, fully-loaded lists page in the browser; search filters the whole list first
+  const ql = dq.toLowerCase();
+  const stockPage = useClientPage(stock.filter((p) => !ql || [p.name, p.nameTe, p.sku, p.barcode, p.category?.name].some((v) => v?.toLowerCase().includes(ql))));
+  const supPage = useClientPage(suppliers.filter((x) => !ql || [x.name, x.phone, x.email, x.gstin, x.address].some((v) => v?.toLowerCase().includes(ql))));
+  const searchHint: Partial<Record<Tab, string>> = {
+    stock: "Product, Telugu name, SKU, barcode or category", po: "PO number, supplier or product", suppliers: "Name, phone, email, GSTIN or address",
+    batches: "Product, batch number or supplier", movements: "Product, reason, reference or person",
   };
   useEffect(() => { loaders[tab](); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loaders.stock(); loaders.suppliers(); loaders.alerts(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,9 +138,11 @@ export default function Inventory() {
       <PageHeader title="Warehouse" sub="Stock in/out, purchase orders, suppliers, batches & expiry" />
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={cx("rounded-lg border px-4 py-1.5 text-sm font-medium", tab === k ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>{l}</button>
+          <button key={k} onClick={() => { setTab(k); setQ(""); }} className={cx("rounded-lg border px-4 py-1.5 text-sm font-medium", tab === k ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>{l}</button>
         ))}
       </div>
+
+      {tab !== "alerts" && <div className="mb-3 flex"><SearchBox value={q} onChange={setQ} placeholder={searchHint[tab]} /></div>}
 
       {tab === "stock" && (
         <>
@@ -136,8 +153,8 @@ export default function Inventory() {
               <Button disabled={!scan}>Find</Button>
             </form>
           </Card>
-          <Table head={["Product", "Category", "Stock", "Purchase", "Selling", "Stock value", ""]} empty={!stock.length}>
-            {stock.map((p) => (
+          <Table head={["Product", "Category", "Stock", "Purchase", "Selling", "Stock value", ""]} empty={!stockPage.items.length}>
+            {stockPage.items.map((p) => (
               <tr key={p.id}>
                 <Td><p className="font-medium">{p.name} <span className="text-gray-500">({p.unit})</span></p><p className="text-xs text-gray-500">{p.sku}{p.barcode ? ` · ${p.barcode}` : ""}</p></Td>
                 <Td>{p.category.name}</Td>
@@ -148,6 +165,7 @@ export default function Inventory() {
               </tr>
             ))}
           </Table>
+          <Pagination page={stockPage.page} pages={stockPage.pages} total={stockPage.total} pageSize={stockPage.pageSize} onPage={stockPage.setPage} onPageSize={stockPage.setPageSize} />
         </>
       )}
 
@@ -184,33 +202,41 @@ export default function Inventory() {
               </tr>
             ))}
           </Table>
+          <Pagination page={posP.page} pages={posP.pages} total={posP.total} pageSize={posP.pageSize} onPage={posP.setPage} onPageSize={posP.setPageSize} loading={posP.loading} />
         </>
       )}
 
       {tab === "suppliers" && (
         <>
           <Button className="mb-3" onClick={() => setSupOpen(true)}><Plus className="h-4 w-4" /> Add supplier</Button>
-          <Table head={["Name", "Phone", "Email", "GSTIN", "Address", "POs"]} empty={!suppliers.length}>
-            {suppliers.map((s) => <tr key={s.id}><Td className="font-medium">{s.name}</Td><Td>{s.phone ?? "—"}</Td><Td>{s.email ?? "—"}</Td><Td>{s.gstin ?? "—"}</Td><Td>{s.address ?? "—"}</Td><Td>{s._count?.purchaseOrders}</Td></tr>)}
+          <Table head={["Name", "Phone", "Email", "GSTIN", "Address", "POs"]} empty={!supPage.items.length}>
+            {supPage.items.map((s) => <tr key={s.id}><Td className="font-medium">{s.name}</Td><Td>{s.phone ?? "—"}</Td><Td>{s.email ?? "—"}</Td><Td>{s.gstin ?? "—"}</Td><Td>{s.address ?? "—"}</Td><Td>{s._count?.purchaseOrders}</Td></tr>)}
           </Table>
+          <Pagination page={supPage.page} pages={supPage.pages} total={supPage.total} pageSize={supPage.pageSize} onPage={supPage.setPage} onPageSize={supPage.setPageSize} />
         </>
       )}
 
       {tab === "batches" && (
+        <>
         <Table head={["Product", "Batch", "Received", "Remaining", "Cost", "Expiry", "Supplier"]} empty={!batches.length}>
           {batches.map((b) => (
             <tr key={b.id}><Td>{b.product.name} ({b.product.unit})</Td><Td className="font-mono text-xs">{b.batchNo}</Td><Td>{b.qtyReceived} · {date(b.receivedAt)}</Td><Td>{b.qtyRemaining}</Td>
               <Td>{b.purchasePrice ? inr(b.purchasePrice) : "—"}</Td><Td>{b.expiryDate ? <Badge color={new Date(b.expiryDate).getTime() < soon ? "red" : "gray"}>{date(b.expiryDate)}</Badge> : "—"}</Td><Td>{b.supplier?.name ?? "—"}</Td></tr>
           ))}
         </Table>
+        <Pagination page={batchesP.page} pages={batchesP.pages} total={batchesP.total} pageSize={batchesP.pageSize} onPage={batchesP.setPage} onPageSize={batchesP.setPageSize} loading={batchesP.loading} />
+        </>
       )}
 
       {tab === "movements" && (
+        <>
         <Table head={["When", "Product", "Type", "Qty", "Reason", "By"]} empty={!moves.length}>
           {moves.map((m) => (
             <tr key={m.id}><Td>{dateTime(m.createdAt)}</Td><Td>{m.product.name}</Td><Td><Badge color={m.type === "OUT" ? "red" : m.type === "IN" ? "green" : "blue"}>{pretty(m.type)}</Badge></Td><Td>{m.qty}</Td><Td>{m.reason ?? "—"}</Td><Td>{m.user?.name ?? "—"}</Td></tr>
           ))}
         </Table>
+        <Pagination page={movesP.page} pages={movesP.pages} total={movesP.total} pageSize={movesP.pageSize} onPage={movesP.setPage} onPageSize={movesP.setPageSize} loading={movesP.loading} />
+        </>
       )}
 
       <Modal open={!!moveFor} onClose={() => setMoveFor(null)} title={`Stock – ${moveFor?.name ?? ""} (${moveFor?.unit ?? ""})`}>

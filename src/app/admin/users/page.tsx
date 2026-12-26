@@ -1,17 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
-import { Badge, Button, Field, Input, Modal, PageHeader, Select, Spinner, Table, Td, useToast } from "@/components/ui";
+import { Badge, Button, Field, Input, Modal, PageHeader, Pagination, SearchBox, Select, Spinner, Table, Td, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { date, pretty } from "@/lib/format";
+import { useDebounced, usePaged } from "@/lib/paging";
 import { ALL_ROLES, type District, type User, type Warehouse } from "@/lib/types";
 
 export default function Members() {
   const { user: me } = useAuth();
   const toast = useToast();
   const isAdmin = me?.role === "SUPER_ADMIN";
-  const [users, setUsers] = useState<User[] | null>(null);
   const [q, setQ] = useState("");
   const [role, setRole] = useState("");
   const [tree, setTree] = useState<District[]>([]);
@@ -20,13 +19,10 @@ export default function Members() {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [zones, setZones] = useState<{ id: string; name: string; color: string; isActive: boolean; warehouse?: { code: string } | null }[]>([]);
 
-  const load = () => {
-    const p = new URLSearchParams();
-    if (q) p.set("q", q);
-    if (role) p.set("role", role);
-    api<User[]>(`/users?${p}`).then(setUsers).catch((e) => toast(e.message, "error"));
-  };
-  useEffect(() => { load(); }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dq = useDebounced(q);
+  const paged = usePaged<User>("/users", { q: dq.trim(), role });
+  const users = paged.items;
+  const load = paged.reload;
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("role");
     if (r && (ALL_ROLES as readonly string[]).includes(r)) setRole(r);
@@ -74,10 +70,7 @@ export default function Members() {
     <div>
       <PageHeader title="Members" sub={isAdmin ? "Assign roles and areas. New users join as Customer after Google login." : "People in your area"} />
       <div className="mb-4 flex flex-wrap gap-2">
-        <form onSubmit={(e) => { e.preventDefault(); load(); }} className="relative min-w-56 flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, email, phone or referral ID" className="pl-9" />
-        </form>
+        <SearchBox value={q} onChange={setQ} placeholder="Name, email, phone or referral ID" />
         <Select value={role} onChange={(e) => setRole(e.target.value)} className="w-auto" aria-label="Role">
           <option value="">All roles</option>
           {ALL_ROLES.map((r) => <option key={r} value={r}>{pretty(r)}</option>)}
@@ -104,6 +97,7 @@ export default function Members() {
           ))}
         </Table>
       )}
+      <Pagination page={paged.page} pages={paged.pages} total={paged.total} pageSize={paged.pageSize} onPage={paged.setPage} onPageSize={paged.setPageSize} loading={paged.loading} />
 
       <Modal open={!!edit} onClose={() => setEdit(null)} title={`Manage ${edit?.name ?? ""}`}>
         <form onSubmit={save} className="space-y-3">

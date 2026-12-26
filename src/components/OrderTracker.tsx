@@ -8,15 +8,16 @@ import { cx } from "./ui";
 export function OrderTracker({ status }: { status: OrderStatus }) {
   const { L } = useLang();
   const steps: { key: OrderStatus; label: string; hint: string }[] = [
-    { key: "PENDING", label: L("Order placed", "ఆర్డర్ చేశారు"), hint: L("Waiting for payment check", "చెల్లింపు తనిఖీ కోసం") },
-    { key: "CONFIRMED", label: L("Payment verified", "చెల్లింపు ధృవీకరణ"), hint: L("Added to this week's bulk purchase", "ఈ వారం బల్క్ కొనుగోలులో") },
+    { key: "PAYMENT_REVIEW", label: L("Payment sent", "చెల్లింపు పంపారు"), hint: L("Accounts is checking your UTR & screenshot", "మీ UTR, స్క్రీన్‌షాట్ తనిఖీ అవుతోంది") },
+    { key: "CONFIRMED", label: L("Order confirmed", "ఆర్డర్ కన్ఫర్మ్"), hint: L("Payment approved · added to this week's bulk purchase", "చెల్లింపు ఆమోదం · ఈ వారం బల్క్ కొనుగోలులో") },
     { key: "PACKED", label: L("Quality-checked & packed", "నాణ్యత తనిఖీ, ప్యాకింగ్"), hint: L("Your items are packed", "మీ సరుకులు ప్యాక్ అయ్యాయి") },
     { key: "OUT_FOR_DELIVERY", label: L("On the way", "దారిలో ఉంది"), hint: L("Out for delivery / ready for pickup", "డెలివరీకి బయలుదేరింది / పికప్‌కు సిద్ధం") },
     { key: "DELIVERED", label: L("Delivered", "అందింది"), hint: L("Credits added", "క్రెడిట్లు జమ") },
   ];
   if (status === "CANCELLED" || status === "RETURNED")
     return <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{status === "CANCELLED" ? L("This order was cancelled.", "ఈ ఆర్డర్ రద్దు అయింది.") : L("This order was returned.", "ఈ ఆర్డర్ రిటర్న్ అయింది.")}</p>;
-  const idx = steps.findIndex((s) => s.key === status);
+  // old Cash-on-Delivery orders start at PENDING → show them on the first step
+  const idx = status === "PENDING" ? 0 : steps.findIndex((s) => s.key === status);
   return (
     <div>
       <ol className="flex items-start" aria-label="Order progress">
