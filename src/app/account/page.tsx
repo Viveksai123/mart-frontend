@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Gift, MessageSquare } from "lucide-react";
-import { ReferralCard } from "@/components/ReferralCard";
+import Link from "next/link";
+import { ArrowRight, Gift, MessageSquare } from "lucide-react";
+import { ReferredByCard, useCommunity } from "@/components/Community";
 import { RequireAuth } from "@/components/RequireAuth";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button, Card, Field, Input, Modal, Select, Textarea, useToast } from "@/components/ui";
@@ -15,7 +16,8 @@ interface Complaint { id: string; subject: string; message: string; status: stri
 
 function AccountInner() {
   const { user, setUser } = useAuth();
-  const { t } = useLang();
+  const { t, L } = useLang();
+  const { data: community } = useCommunity();
   const toast = useToast();
   const [villages, setVillages] = useState<Village[]>([]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -64,14 +66,26 @@ function AccountInner() {
         <p className="text-sm text-gray-600">{user!.email} · {pretty(user!.role)}</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <ReferralCard code={user!.referralCode} />
+        <ReferredByCard data={community} />
         <Card className="flex flex-col justify-center">
           <Gift className="h-8 w-8 text-sun-500" />
           <p className="mt-2 text-sm text-gray-600">{t("loyaltyPoints")}</p>
           <p className="text-3xl font-extrabold text-brand-800">{user!.loyaltyPoints}</p>
-          <p className="mt-1 text-xs text-gray-500">Earn points on every delivered order. Use them at checkout (1 point = ₹1).</p>
+          <p className="mt-1 text-xs text-gray-500">{L("Added after your order is delivered. Use them on future orders at checkout – they cannot be withdrawn as cash.", "ఆర్డర్ డెలివరీ అయిన తర్వాత జమ అవుతాయి. తదుపరి ఆర్డర్లలో ఉపయోగించండి – నగదుగా తీసుకోలేరు.")}</p>
         </Card>
       </div>
+
+      <Link href="/community">
+        <Card className="flex items-center gap-4 bg-brand-800 text-white transition hover:bg-brand-700">
+          <div className="flex-1">
+            <p className="font-bold text-sun-300">{L("My Community", "నా సమూహం")}</p>
+            <p className="text-sm text-brand-100">
+              {L(`Your invite code ${user!.referralCode} · ${community?.total ?? 0} families joined`, `మీ ఆహ్వాన కోడ్ ${user!.referralCode} · ${community?.total ?? 0} కుటుంబాలు చేరాయి`)}
+            </p>
+          </div>
+          <span className="flex items-center gap-1 rounded-xl bg-sun-400 px-3 py-2 text-sm font-bold text-brand-900">{L("Invite", "ఆహ్వానించండి")} <ArrowRight className="h-4 w-4" /></span>
+        </Card>
+      </Link>
 
       <Card>
         <h2 className="mb-3 font-bold">Profile & address</h2>

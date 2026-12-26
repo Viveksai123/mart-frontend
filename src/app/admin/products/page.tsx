@@ -113,7 +113,7 @@ export default function AdminProducts() {
           <div className="sm:col-span-3"><Field label="Image URL (optional)"><Input value={form.imageUrl} onChange={f("imageUrl")} /></Field></div>
           <div className="sm:col-span-3"><Field label="Description"><Textarea value={form.description} onChange={f("description")} rows={2} /></Field></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Active (visible in shop)</label>
-          <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={form.commissionEligible} onChange={(e) => setForm({ ...form, commissionEligible: e.target.checked })} /> Eligible for referral commission</label>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={form.commissionEligible} onChange={(e) => setForm({ ...form, commissionEligible: e.target.checked })} /> Eligible for referral commission <span className="text-xs text-gray-500">(only used if referral rewards are turned on in Settings – off by default)</span></label>
           <Button type="submit" className="sm:col-span-3">Save product</Button>
           {edit !== "new" && <p className="text-xs text-gray-500 sm:col-span-3">Stock is changed from Warehouse (stock in / purchase orders), not here.</p>}
         </form>

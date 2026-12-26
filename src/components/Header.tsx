@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Home, LayoutDashboard, LogOut, Package, Search, ShoppingCart, Truck, User, Users, Wallet } from "lucide-react";
+import { HeartHandshake, Home, LayoutDashboard, LogOut, Package, Search, ShoppingCart, Truck, User, Users, Wallet } from "lucide-react";
 import { homeFor, STAFF, useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { useLang } from "@/lib/i18n";
+import { useSettings } from "@/lib/settings";
 import { pretty } from "@/lib/format";
 import { Logo } from "./Logo";
 import { cx } from "./ui";
@@ -40,7 +41,7 @@ export function Header() {
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur">
-      <div className="bg-brand-700 py-1 text-center text-xs font-medium text-sun-100">{t("tagline")}</div>
+      <div className="bg-brand-800 py-1 text-center text-xs font-semibold text-sun-300">{t("tagline")}</div>
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
         <Logo />
         <form onSubmit={search} className="relative mx-2 hidden flex-1 md:block" role="search">
@@ -50,6 +51,9 @@ export function Header() {
         </form>
         <nav className="ml-auto flex items-center gap-1 sm:gap-2">
           <div className="hidden sm:block"><LangToggle /></div>
+          <Link href={user ? "/community" : "/login?next=/community"} className="hidden items-center gap-1.5 rounded-xl bg-sun-100 px-3 py-2 text-sm font-semibold text-brand-900 hover:bg-sun-300 md:flex">
+            <HeartHandshake className="h-4 w-4" /> {t("community")}
+          </Link>
           <Link href="/groups" className="hidden rounded-xl px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 lg:block">{t("groups")}</Link>
           {user && (
             <Link href="/orders" className="hidden rounded-xl px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 lg:block">{t("myOrders")}</Link>
@@ -81,6 +85,7 @@ export function Header() {
                   {(isStaff || user.role === "SALES_ASSOCIATE") && user.role !== "SALES_ASSOCIATE" && (
                     <MenuLink href="/associate" icon={<Wallet className="h-4 w-4" />}>Sales & Earnings</MenuLink>
                   )}
+                  <MenuLink href="/community" icon={<HeartHandshake className="h-4 w-4" />}>{t("community")}</MenuLink>
                   <MenuLink href="/account" icon={<User className="h-4 w-4" />}>{t("account")}</MenuLink>
                   <MenuLink href="/orders" icon={<Package className="h-4 w-4" />}>{t("myOrders")}</MenuLink>
                   <MenuLink href="/groups" icon={<Users className="h-4 w-4" />}>{t("groups")}</MenuLink>
@@ -124,16 +129,16 @@ export function BottomNav() {
   const items = [
     { href: "/", label: t("home"), icon: Home },
     { href: "/products", label: t("shop"), icon: Search },
+    { href: user ? "/community" : "/login?next=/community", label: t("community"), icon: HeartHandshake },
     { href: "/cart", label: t("cart"), icon: ShoppingCart, badge: count },
     user?.role === "DELIVERY_PARTNER"
       ? { href: "/delivery", label: "Deliveries", icon: Truck }
-      : { href: "/orders", label: t("myOrders"), icon: Package },
-    { href: user ? "/account" : "/login", label: user ? t("account") : t("login"), icon: User },
+      : { href: user ? "/orders" : "/login", label: user ? t("myOrders") : t("login"), icon: user ? Package : User },
   ];
   return (
     <nav className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-gray-200 bg-white md:hidden" aria-label="Main">
       {items.map(({ href, label, icon: Icon, badge }) => {
-        const active = href === "/" ? path === "/" : path.startsWith(href);
+        const active = href === "/" ? path === "/" : path.startsWith(href.split("?")[0]) && !href.startsWith("/login");
         return (
           <Link key={href} href={href} className={cx("relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand-700" : "text-gray-500")}>
             <Icon className="h-5 w-5" />
@@ -147,31 +152,45 @@ export function BottomNav() {
 }
 
 export function Footer() {
-  const { t } = useLang();
+  const { t, L } = useLang();
+  const s = useSettings();
   return (
     <footer className="no-print mt-16 bg-brand-900 pb-24 pt-10 text-brand-100 md:pb-10">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-3">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Logo light />
-          <p className="mt-3 text-sm text-brand-200">{t("tagline")}</p>
+          <p className="mt-3 text-sm font-semibold text-sun-300">{t("tagline")}</p>
+          <p className="mt-1 text-sm text-brand-200">{L("Community grocery buying for villages and towns.", "గ్రామాలు, పట్టణాల కోసం సమూహ కిరాణా కొనుగోలు.")}</p>
         </div>
         <div className="text-sm">
-          <p className="mb-2 font-semibold text-white">Shop</p>
+          <p className="mb-2 font-semibold text-white">{t("shop")}</p>
           <ul className="space-y-1">
             <li><Link href="/products" className="hover:text-sun-300">{t("allProducts")}</Link></li>
+            <li><Link href="/community" className="hover:text-sun-300">{t("community")}</Link></li>
             <li><Link href="/groups" className="hover:text-sun-300">{t("groups")}</Link></li>
             <li><Link href="/orders" className="hover:text-sun-300">{t("myOrders")}</Link></li>
           </ul>
         </div>
         <div className="text-sm">
-          <p className="mb-2 font-semibold text-white">Help</p>
+          <p className="mb-2 font-semibold text-white">{L("Help", "సహాయం")}</p>
           <ul className="space-y-1">
-            <li><Link href="/account#support" className="hover:text-sun-300">Complaints & Returns</Link></li>
-            <li>Payments: UPI & Cash on Delivery</li>
+            <li><Link href="/account#support" className="hover:text-sun-300">{L("Complaints, returns & refunds", "ఫిర్యాదులు, రిటర్న్‌లు, రీఫండ్‌లు")}</Link></li>
+            <li>{L("Payment: UPI (verified by our team)", "చెల్లింపు: UPI (మా బృందం ధృవీకరిస్తుంది)")}{s?.cod_enabled === "true" ? L(" or cash on delivery", " లేదా డెలివరీ సమయంలో నగదు") : ""}</li>
+            <li>{L("Delivery: doorstep, collection point or shop pickup", "డెలివరీ: ఇంటికి, కలెక్షన్ సెంటర్ లేదా షాప్ పికప్")}</li>
+          </ul>
+        </div>
+        <div className="text-sm">
+          <p className="mb-2 font-semibold text-white">{L("Seller details", "విక్రేత వివరాలు")}</p>
+          <ul className="space-y-1 text-brand-200">
+            <li>{s?.seller_name || "Mana Family Mart"}</li>
+            {s?.store_address && <li>{s.store_address}</li>}
+            {s?.support_phone && <li>📞 <a href={`tel:${s.support_phone}`} className="hover:text-sun-300">{s.support_phone}</a></li>}
+            {s?.support_email && <li>✉️ <a href={`mailto:${s.support_email}`} className="hover:text-sun-300">{s.support_email}</a></li>}
+            {s?.fssai_number && <li>FSSAI: {s.fssai_number}</li>}
           </ul>
         </div>
       </div>
-      <p className="mt-8 text-center text-xs text-brand-300">© {new Date().getFullYear()} FAMILY MART. All rights reserved.</p>
+      <p className="mt-8 text-center text-xs text-brand-300">© {new Date().getFullYear()} Mana Family Mart</p>
     </footer>
   );
 }

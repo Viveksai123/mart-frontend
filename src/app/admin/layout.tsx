@@ -19,7 +19,7 @@ export const NAV: { href: string; label: string; icon: typeof BarChart3; roles: 
   { href: "/admin/deliveries", label: "Deliveries", icon: Truck, roles: [A, W] },
   { href: "/groups", label: "Group Orders", icon: UsersRound, roles: [A, D, M, V] },
   { href: "/admin/users", label: "Members", icon: Users, roles: [A, AC, D, M, V] },
-  { href: "/admin/commissions", label: "Commissions & Payouts", icon: IndianRupee, roles: [A, AC] },
+  { href: "/admin/commissions", label: "Service fees & Payouts", icon: IndianRupee, roles: [A, AC] },
   { href: "/admin/support", label: "Returns & Complaints", icon: LifeBuoy, roles: [A, W, AC, D] },
   { href: "/admin/coupons", label: "Coupons", icon: Ticket, roles: [A, AC] },
   { href: "/admin/locations", label: "Districts & Villages", icon: MapPinned, roles: [A] },

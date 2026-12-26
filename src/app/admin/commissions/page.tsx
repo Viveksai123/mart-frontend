@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button, Card, cx, Field, Input, Modal, PageHeader, Select, Table, Td, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useSettings } from "@/lib/settings";
 import { useAuth } from "@/lib/auth";
 import { date, inr, pretty } from "@/lib/format";
 import type { User } from "@/lib/types";
@@ -15,6 +16,7 @@ interface Fee { id: string; period: string; amount: string; status: string; desc
 type Tab = "ledger" | "payouts" | "fees" | "rules";
 
 export default function Commissions() {
+  const settings = useSettings();
   const { user } = useAuth();
   const toast = useToast();
   const isAdmin = user?.role === "SUPER_ADMIN";
@@ -57,8 +59,14 @@ export default function Commissions() {
 
   return (
     <div>
-      <PageHeader title="Commissions & Payouts" sub="Earned only on completed, paid sales. Reversed automatically on cancellation / refund."
+      <PageHeader title="Service fees & Payouts" sub="Pay coordinators and delivery partners for real services on completed, paid orders. Reversed automatically on cancellation / refund."
         actions={isAdmin && <Button variant="outline" onClick={openManual}>Add bonus / fee</Button>} />
+      {settings && settings.referral_rewards_enabled !== "true" && (
+        <p className="mb-4 rounded-xl border border-sun-300 bg-sun-100 px-4 py-3 text-sm text-[#6b4a12]">
+          <b>Referral commissions are OFF</b> (business plan: recruitment-linked rewards need legal approval first). No new REFERRAL entries are created.
+          Service, management and delivery fees still work. Change this in <a href="/admin/settings" className="underline">Settings → Membership & referrals</a>.
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={cx("rounded-full border px-4 py-1.5 text-sm font-medium", tab === k ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white")}>{l}</button>)}
       </div>

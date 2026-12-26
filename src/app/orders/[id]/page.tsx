@@ -93,7 +93,7 @@ function OrderInner() {
         <div className="mb-4 hidden items-center gap-3 border-b pb-4 print:flex">
           <LogoMark className="h-12 w-12" />
           <div>
-            <p className="text-xl font-extrabold text-brand-800">FAMILY MART</p>
+            <p className="text-xl font-extrabold text-brand-800">Mana Family Mart</p>
             <p className="text-xs">Every Family. Every Village. One Market.</p>
           </div>
           <div className="ml-auto text-right text-sm">

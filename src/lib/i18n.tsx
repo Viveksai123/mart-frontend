@@ -4,7 +4,10 @@ import { createContext, useContext, useEffect, useState } from "react";
 export type Lang = "en" | "te";
 
 const dict = {
-  tagline: { en: "Every Family. Every Village. One Market.", te: "ప్రతి కుటుంబం. ప్రతి గ్రామం. ఒకే మార్కెట్." },
+  tagline: { en: "Together we buy. Together we save.", te: "కలిసి కొనుగోలు చేద్దాం. కలిసి ఆదా చేద్దాం." },
+  brand: { en: "Mana Family Mart", te: "మన ఫ్యామిలీ మార్ట్" },
+  community: { en: "My Community", te: "నా సమూహం" },
+  invite: { en: "Invite", te: "ఆహ్వానించండి" },
   home: { en: "Home", te: "హోమ్" },
   shop: { en: "Shop", te: "షాప్" },
   groups: { en: "Group Orders", te: "గ్రూప్ ఆర్డర్లు" },
@@ -39,12 +42,12 @@ const dict = {
   scanToPay: { en: "Scan this QR with any UPI app to pay", te: "చెల్లించడానికి ఏదైనా UPI యాప్‌తో ఈ QR స్కాన్ చేయండి" },
   enterUtr: { en: "After paying, enter the 12-digit UPI reference (UTR) number", te: "చెల్లించిన తర్వాత, 12-అంకెల UPI రిఫరెన్స్ (UTR) నంబర్ నమోదు చేయండి" },
   submit: { en: "Submit", te: "సమర్పించండి" },
-  loyaltyPoints: { en: "Loyalty points", te: "లాయల్టీ పాయింట్లు" },
-  referralId: { en: "Your Referral ID", te: "మీ రిఫరల్ ID" },
-  welcome: { en: "Welcome to FAMILY MART", te: "ఫ్యామిలీ మార్ట్‌కు స్వాగతం" },
+  loyaltyPoints: { en: "Shopping credits", te: "షాపింగ్ క్రెడిట్లు" },
+  referralId: { en: "Your invite code", te: "మీ ఆహ్వాన కోడ్" },
+  welcome: { en: "Mana Family Mart", te: "మన ఫ్యామిలీ మార్ట్" },
   heroSub: {
-    en: "Fresh groceries at fair prices — delivered to your home or your village. Join a group order and save more!",
-    te: "న్యాయమైన ధరలకు తాజా సరుకులు — మీ ఇంటికి లేదా గ్రామానికి డెలివరీ. గ్రూప్ ఆర్డర్‌లో చేరి మరింత ఆదా చేయండి!",
+    en: "Families in your ward and village order together. We combine the orders, buy in bulk from wholesalers and deliver to your door or a nearby pickup point.",
+    te: "మీ వార్డు, గ్రామంలోని కుటుంబాలు కలిసి ఆర్డర్ చేస్తాయి. మేము ఆర్డర్లను కలిపి హోల్‌సేల్‌గా కొని, మీ ఇంటికి లేదా దగ్గరి పికప్ పాయింట్‌కు అందిస్తాము.",
   },
   shopNow: { en: "Shop Now", te: "ఇప్పుడే కొనండి" },
   joinGroup: { en: "Join a Group Order", te: "గ్రూప్ ఆర్డర్‌లో చేరండి" },
@@ -55,7 +58,8 @@ const dict = {
 
 export type TKey = keyof typeof dict;
 
-const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string }>(null as never);
+/** t(key) for shared words; L(en, te) for one-off bilingual text */
+const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string; L: (en: string, te: string) => string }>(null as never);
 
 export function LangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
@@ -69,7 +73,8 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
     setLangState(l);
   };
   const t = (k: TKey) => dict[k][lang];
-  return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+  const L = (en: string, te: string) => (lang === "te" ? te : en);
+  return <Ctx.Provider value={{ lang, setLang, t, L }}>{children}</Ctx.Provider>;
 }
 
 export const useLang = () => useContext(Ctx);

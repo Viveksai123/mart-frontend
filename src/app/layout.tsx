@@ -8,11 +8,11 @@ const noto = Noto_Sans({ variable: "--font-noto", subsets: ["latin"], weight: ["
 const notoTe = Noto_Sans_Telugu({ variable: "--font-noto-te", subsets: ["telugu"], weight: ["400", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: { default: "FAMILY MART – Every Family. Every Village. One Market.", template: "%s | FAMILY MART" },
-  description: "Groceries for every family and every village – home delivery, group buying, mobile van and rewards.",
+  title: { default: "Mana Family Mart – Together we buy. Together we save.", template: "%s | Mana Family Mart" },
+  description: "A community-led grocery platform for villages and towns. Families order together, we buy in bulk and deliver locally. Telugu & English.",
 };
 
-export const viewport: Viewport = { themeColor: "#16803c", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#124d3a", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBasket, Trash2, X } from "lucide-react";
+import { OrderWindowBanner } from "@/components/OrderWindowBanner";
 import { Button, Card, Empty } from "@/components/ui";
+import { useSettings } from "@/lib/settings";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { inr } from "@/lib/format";
@@ -10,7 +12,10 @@ import { useLang, useLocalName } from "@/lib/i18n";
 export default function CartPage() {
   const { lines, setQty, remove, subtotal, mrpTotal, context, setContext, unitPrice } = useCart();
   const { user } = useAuth();
-  const { t } = useLang();
+  const { t, L } = useLang();
+  const s = useSettings();
+  const freeAt = Number(s?.free_delivery_above || 0);
+  const toFree = freeAt - subtotal;
   const ln = useLocalName();
 
   if (lines.length === 0)
@@ -26,6 +31,7 @@ export default function CartPage() {
     <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-[1fr_320px]">
       <div>
         <h1 className="mb-4 text-2xl font-bold text-brand-900">{t("cart")}</h1>
+        <OrderWindowBanner compact className="mb-3" />
         {(context.groupOrderId || context.customerId) && (
           <div className="mb-3 flex items-center justify-between rounded-xl bg-sun-100 px-4 py-2 text-sm">
             <span>
@@ -59,7 +65,15 @@ export default function CartPage() {
           <div className="flex justify-between"><span>MRP total</span><span className="text-gray-500 line-through">{inr(mrpTotal)}</span></div>
           <div className="flex justify-between font-semibold"><span>{t("subtotal")}</span><span>{inr(subtotal)}</span></div>
           {mrpTotal > subtotal && <div className="flex justify-between text-brand-700"><span>{t("youSave")}</span><span>{inr(mrpTotal - subtotal)}</span></div>}
-          <p className="text-xs text-gray-500">Delivery fee, coupons and points are applied at checkout.</p>
+          {freeAt > 0 && !context.groupOrderId && (
+            <div className="rounded-xl bg-brand-50 p-3 text-xs text-brand-900">
+              {toFree > 0
+                ? L(`Add ${inr(toFree)} more for free doorstep delivery`, `ఉచిత డోర్ డెలివరీకి మరో ${inr(toFree)} జోడించండి`)
+                : L("🎉 You get free doorstep delivery", "🎉 మీకు ఉచిత డోర్ డెలివరీ")}
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.min(100, (subtotal / freeAt) * 100)}%` }} /></div>
+            </div>
+          )}
+          <p className="text-xs text-gray-500">{L("No minimum order. Delivery choice, coupons and credits are applied at checkout.", "కనీస ఆర్డర్ లేదు. డెలివరీ విధానం, కూపన్లు, క్రెడిట్లు చెకౌట్‌లో.")}</p>
         </div>
         <Link href={user ? "/checkout" : "/login?next=/checkout"}><Button size="lg" className="mt-4 w-full">{user ? t("checkout") : t("login")}</Button></Link>
       </Card>

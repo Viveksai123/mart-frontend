@@ -6,15 +6,64 @@ import { Button, Card, cx, Field, Input, PageHeader, Spinner, useToast } from "@
 import { api } from "@/lib/api";
 import type { Settings } from "@/lib/types";
 
-const OTHER_FIELDS: { key: string; label: string; hint?: string; type?: string }[] = [
-  { key: "delivery_fee", label: "Delivery fee (₹)", type: "number" },
-  { key: "free_delivery_above", label: "Free delivery above (₹)", type: "number" },
-  { key: "loyalty_points_per_100", label: "Loyalty points per ₹100 spent", type: "number" },
-  { key: "loyalty_point_value", label: "Value of 1 point (₹)", type: "number" },
-  { key: "loyalty_max_redeem_percent", label: "Max % of order payable by points", type: "number" },
-  { key: "support_phone", label: "Support phone" },
-  { key: "store_address", label: "Store / warehouse address" },
+type F = { key: string; label: string; hint?: string; type?: string };
+type Toggle = { key: string; label: string; hint: string; warn?: string };
+const SECTIONS: { title: string; sub?: string; fields: F[]; toggles?: Toggle[] }[] = [
+  {
+    title: "Order window",
+    sub: "Business plan: take orders Fri, Sat & Sun for the first 2–3 months. Customers see this on the home page, cart and checkout.",
+    fields: [
+      { key: "order_days", label: "Order days", hint: "Numbers separated by commas: 0 = Sun, 1 = Mon … 5 = Fri, 6 = Sat. Fri–Sun = 5,6,0" },
+      { key: "order_cutoff_time", label: "Cutoff time on the last day (24-hour, IST)", hint: "e.g. 21:00" },
+      { key: "next_delivery_note", label: "Delivery note shown to customers", hint: "e.g. Delivery on Tuesday & Wednesday" },
+    ],
+    toggles: [{ key: "order_window_enforced", label: "Only accept orders inside the window", hint: "Turn off to accept orders every day. Super admin can always order." }],
+  },
+  {
+    title: "Delivery",
+    sub: "Confirmed so far: ₹60 doorstep fee, free doorstep delivery at ₹2,399 or more. Other fees are still to be decided.",
+    fields: [
+      { key: "delivery_fee", label: "Doorstep delivery fee (₹)", type: "number" },
+      { key: "free_delivery_above", label: "Free doorstep delivery from (₹)", type: "number" },
+      { key: "pickup_fee", label: "Collection point / shop pickup fee (₹)", type: "number" },
+    ],
+    toggles: [
+      { key: "collection_enabled", label: "Offer village collection point", hint: "Customer collects from the village distribution point" },
+      { key: "shop_pickup_enabled", label: "Offer local shop pickup", hint: "Customer collects from a partner shop" },
+    ],
+  },
+  {
+    title: "Payments & shopping credits",
+    sub: "Plan: manually verified UPI only at launch. Credits are redeemable on future orders, never paid as cash.",
+    fields: [
+      { key: "loyalty_points_per_100", label: "Credits earned per ₹100 delivered", type: "number" },
+      { key: "loyalty_point_value", label: "Value of 1 credit (₹)", type: "number" },
+      { key: "loyalty_max_redeem_percent", label: "Max % of an order payable by credits", type: "number" },
+    ],
+    toggles: [{ key: "cod_enabled", label: "Allow Cash on Delivery", hint: "Off = customers pay by UPI QR only (as in the plan)" }],
+  },
+  {
+    title: "Membership & referrals",
+    sub: "The plan keeps the compulsory kit and multi-level referral rewards OFF until a direct-selling lawyer approves them. Invite codes and “Referred by” still work.",
+    fields: [{ key: "welcome_kit_sku", label: "Welcome kit product SKU", hint: "Create the ₹2,000 kit as a product, then put its SKU here to show an “Add kit” button on the home page" }],
+    toggles: [
+      { key: "welcome_kit_required", label: "Kit required to join", hint: "Not enforced yet – keep OFF until legal review", warn: "Legal review required before turning this on." },
+      { key: "referral_rewards_enabled", label: "Pay referral commissions", hint: "Creates REFERRAL ledger entries on delivered orders", warn: "The business plan says do not activate until counsel approves a compliant structure." },
+    ],
+  },
+  {
+    title: "Seller details (shown in footer)",
+    sub: "Consumer-protection rules require seller identity, contact and grievance details.",
+    fields: [
+      { key: "seller_name", label: "Registered seller / business name" },
+      { key: "store_address", label: "Store / warehouse address" },
+      { key: "support_phone", label: "Support phone" },
+      { key: "support_email", label: "Support / grievance email" },
+      { key: "fssai_number", label: "FSSAI licence / registration no." },
+    ],
+  },
 ];
+const ALL_KEYS = SECTIONS.flatMap((x) => [...x.fields.map((f) => f.key), ...(x.toggles ?? []).map((t) => t.key)]);
 
 /** Resize the uploaded QR so it stays small (QR codes stay sharp as PNG) */
 function toDataUrl(file: File, max = 700): Promise<string> {
@@ -145,17 +194,33 @@ export default function SettingsPage() {
         </div>
       </Card>
 
-      <Card>
-        <h2 className="mb-3 text-lg font-bold">Delivery & loyalty</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {OTHER_FIELDS.map((f) => (
-            <Field key={f.key} label={f.label} hint={f.hint}>
-              <Input type={f.type ?? "text"} step="any" value={s[f.key] ?? ""} onChange={(e) => setS({ ...s, [f.key]: e.target.value })} />
-            </Field>
-          ))}
-          <Button loading={busy === "other"} className="sm:col-span-2" onClick={() => save(OTHER_FIELDS.map((f) => f.key), "other")}>Save</Button>
-        </div>
-      </Card>
+      {SECTIONS.map((sec) => (
+        <Card key={sec.title}>
+          <h2 className="text-lg font-bold">{sec.title}</h2>
+          {sec.sub && <p className="mb-3 text-sm text-gray-600">{sec.sub}</p>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {sec.fields.map((f) => (
+              <Field key={f.key} label={f.label} hint={f.hint}>
+                <Input type={f.type ?? "text"} step="any" value={s[f.key] ?? ""} onChange={(e) => setS({ ...s, [f.key]: e.target.value })} />
+              </Field>
+            ))}
+            {sec.toggles?.map((tg) => (
+              <label key={tg.key} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm sm:col-span-2", s[tg.key] === "true" && tg.warn ? "border-clay bg-orange-50" : "border-gray-200")}>
+                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-600" checked={s[tg.key] === "true"}
+                  onChange={(e) => {
+                    if (e.target.checked && tg.warn && !confirm(`${tg.warn}\n\nTurn it on anyway?`)) return;
+                    setS({ ...s, [tg.key]: e.target.checked ? "true" : "false" });
+                  }} />
+                <span><b className="block">{tg.label}</b><span className="text-xs text-gray-600">{tg.hint}</span>
+                  {s[tg.key] === "true" && tg.warn && <span className="mt-1 block text-xs font-semibold text-clay">⚠ {tg.warn}</span>}</span>
+              </label>
+            ))}
+          </div>
+        </Card>
+      ))}
+      <div className="sticky bottom-20 z-10 md:bottom-4">
+        <Button size="lg" loading={busy === "other"} className="w-full shadow-lg" onClick={() => save(ALL_KEYS, "other")}>Save all settings</Button>
+      </div>
     </div>
   );
 }
