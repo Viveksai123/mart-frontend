@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Banknote, MapPin, QrCode, Store, Truck } from "lucide-react";
+import { DeliveryLocation, type ServiceCheck } from "@/components/DeliveryLocation";
+import type { LL } from "@/components/map";
 import { OrderWindowBanner } from "@/components/OrderWindowBanner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { Button, Card, cx, Field, Input, Select, Textarea, useToast } from "@/components/ui";
@@ -35,6 +37,9 @@ function CheckoutInner() {
   });
   const [method, setMethod] = useState<"UPI" | "COD">("UPI");
   const [deliveryMethod, setDeliveryMethod] = useState<"DOORSTEP" | "COLLECTION" | "SHOP_PICKUP">("DOORSTEP");
+  const [location, setLocation] = useState<LL | null>(!forOther && user?.latitude != null && user?.longitude != null ? [user.latitude, user.longitude] : null);
+  const [service, setService] = useState<ServiceCheck | null>(null);
+  const [pickupPointId, setPickupPointId] = useState("");
   const [coupon, setCoupon] = useState("");
   const [couponApplied, setCouponApplied] = useState<{ code: string; discount: number } | null>(null);
   const [usePoints, setUsePoints] = useState(false);
@@ -65,6 +70,21 @@ function CheckoutInner() {
   const closed = win.enforced && !win.open && user?.role !== "SUPER_ADMIN";
   const toFree = Number(settings.free_delivery_above) - afterDiscount;
   const total = afterDiscount + deliveryFee;
+  // What the location allows (no zones configured yet = everything allowed)
+  const methodAllowed = (m: typeof deliveryMethod) => !service || service.status === "not_configured" || service.methods.includes(m);
+  const pickupOptions = deliveryMethod === "COLLECTION" ? service?.collectionPoints ?? [] : deliveryMethod === "SHOP_PICKUP" ? service?.shops ?? [] : [];
+  const needsPickup = deliveryMethod !== "DOORSTEP" && !context.groupOrderId && (service?.status === "serviceable" || pickupOptions.length > 0);
+  const locationProblem = !location ? L("Set your delivery location on the map", "మ్యాప్‌లో డెలివరీ లొకేషన్ సెట్ చేయండి")
+    : service?.status === "not_serviceable" ? L("We don't deliver to this location yet", "ఈ లొకేషన్‌కు ఇంకా డెలివరీ లేదు")
+    : !context.groupOrderId && !methodAllowed(deliveryMethod) ? L("Choose a delivery option available at your location", "మీ లొకేషన్‌లో ఉన్న డెలివరీ ఎంపికను ఎంచుకోండి")
+    : needsPickup && !pickupOptions.some((p) => p.id === pickupPointId) ? L("Choose your pickup point", "పికప్ పాయింట్ ఎంచుకోండి")
+    : null;
+
+  const onService = (c: ServiceCheck | null) => {
+    setService(c);
+    if (c && c.status === "serviceable" && !c.methods.includes(deliveryMethod) && c.methods.length) setDeliveryMethod(c.methods[0]);
+    setPickupPointId("");
+  };
 
   const applyCoupon = async () => {
     try {
@@ -79,13 +99,17 @@ function CheckoutInner() {
 
   const place = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (locationProblem) return toast(locationProblem, "error");
     setBusy(true);
     try {
       const order = await api<Order>("/orders", {
         body: {
           items: lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
           paymentMethod: payMethod,
-          deliveryMethod,
+          deliveryMethod: context.groupOrderId ? "DOORSTEP" : deliveryMethod,
+          pickupPointId: needsPickup ? pickupPointId : undefined,
+          latitude: location![0],
+          longitude: location![1],
           ...form,
           pincode: form.pincode || undefined,
           villageId: form.villageId || undefined,
@@ -110,11 +134,11 @@ function CheckoutInner() {
   return (
     <form onSubmit={place} className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-[1fr_340px]">
       <div className="space-y-5">
-        <h1 className="text-2xl font-bold text-brand-900">{t("checkout")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">{t("checkout")}</h1>
         <OrderWindowBanner compact />
         {forOther && <p className="rounded-xl bg-blue-50 px-4 py-2 text-sm text-blue-800">Order for customer <b>{context.customerName}</b></p>}
         <Card>
-          <h2 className="mb-3 flex items-center gap-2 font-bold"><Step n={1} /> {t("address")}</h2>
+          <h2 className="mb-3 flex items-center gap-2 font-semibold"><Step n={1} /> {t("address")}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("name")}><Input value={form.customerName} onChange={set("customerName")} required minLength={2} autoComplete="name" /></Field>
             <Field label={t("phone")}><Input value={form.phone} onChange={set("phone")} required pattern="[6-9][0-9]{9}" inputMode="numeric" maxLength={10} placeholder="10-digit mobile" autoComplete="tel" /></Field>
@@ -126,32 +150,57 @@ function CheckoutInner() {
               </Select>
             </Field>
             <Field label={t("pincode")}><Input value={form.pincode} onChange={set("pincode")} pattern="[0-9]{6}" inputMode="numeric" maxLength={6} autoComplete="postal-code" /></Field>
+            <div className="sm:col-span-2">
+              <p className="mb-1.5 text-sm font-medium text-gray-700">{L("Delivery location on map", "మ్యాప్‌లో డెలివరీ లొకేషన్")} <span className="text-red-600">*</span></p>
+              <DeliveryLocation value={location} onChange={setLocation} onCheck={onService} />
+            </div>
             <div className="sm:col-span-2"><Field label="Notes for delivery (optional)"><Input value={form.notes} onChange={set("notes")} maxLength={300} /></Field></div>
           </div>
         </Card>
         {!context.groupOrderId && (
           <Card>
-            <h2 className="mb-3 flex items-center gap-2 font-bold"><Step n={2} /> {L("How do you want to receive it?", "ఎలా అందుకోవాలనుకుంటున్నారు?")}</h2>
+            <h2 className="mb-3 flex items-center gap-2 font-semibold"><Step n={2} /> {L("How do you want to receive it?", "ఎలా అందుకోవాలనుకుంటున్నారు?")}</h2>
             <div className="grid gap-3 sm:grid-cols-3" role="radiogroup">
               {([
                 ["DOORSTEP", L("Doorstep", "డోర్ డెలివరీ"), L("To your home", "మీ ఇంటికి"), Truck, true],
                 ["COLLECTION", L("Collection point", "కలెక్షన్ సెంటర్"), L("Village pickup point", "గ్రామ పికప్ పాయింట్"), MapPin, settings.collection_enabled !== "false"],
                 ["SHOP_PICKUP", L("Shop pickup", "షాప్ పికప్"), L("Local partner shop", "స్థానిక భాగస్వామి షాప్"), Store, settings.shop_pickup_enabled !== "false"],
-              ] as const).filter((o) => o[4]).map(([val, label, sub, Icon]) => (
-                <button type="button" key={val} role="radio" aria-checked={deliveryMethod === val} onClick={() => setDeliveryMethod(val)}
-                  className={cx("flex items-start gap-3 rounded-xl border-2 p-3 text-left text-sm", deliveryMethod === val ? "border-brand-600 bg-brand-50" : "border-gray-200")}>
-                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
-                  <span><b className="block">{label}</b><span className="text-xs text-gray-600">{sub}</span></span>
-                </button>
-              ))}
+              ] as const).filter((o) => o[4]).map(([val, label, sub, Icon]) => {
+                const ok = methodAllowed(val);
+                return (
+                  <button type="button" key={val} role="radio" aria-checked={deliveryMethod === val} disabled={!ok} onClick={() => { setDeliveryMethod(val); setPickupPointId(""); }}
+                    className={cx("flex items-start gap-3 rounded-xl border-2 p-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-45", deliveryMethod === val && ok ? "border-brand-600 bg-brand-50" : "border-gray-200")}>
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+                    <span><b className="block">{label}</b><span className="text-xs text-gray-600">{ok ? sub : L("Not available at your location", "మీ లొకేషన్‌లో లేదు")}</span></span>
+                  </button>
+                );
+              })}
             </div>
+            {deliveryMethod !== "DOORSTEP" && pickupOptions.length > 0 && (
+              <div className="mt-3 space-y-2" role="radiogroup" aria-label={L("Pickup point", "పికప్ పాయింట్")}>
+                <p className="text-sm font-semibold">{L("Choose your pickup point", "మీ పికప్ పాయింట్ ఎంచుకోండి")}</p>
+                {pickupOptions.map((p) => (
+                  <button type="button" key={p.id} role="radio" aria-checked={pickupPointId === p.id} onClick={() => setPickupPointId(p.id)}
+                    className={cx("flex w-full items-start justify-between gap-3 rounded-xl border-2 p-3 text-left text-sm", pickupPointId === p.id ? "border-brand-600 bg-brand-50" : "border-gray-200")}>
+                    <span>
+                      <b className="block">{ln(p)}</b>
+                      <span className="text-xs text-gray-600">{[p.address, p.hours, p.phone].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-brand-700">{(p.distanceMeters / 1000).toFixed(1)} km</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {deliveryMethod !== "DOORSTEP" && location && service?.status === "serviceable" && pickupOptions.length === 0 && (
+              <p className="mt-3 text-xs text-red-600">{L("No pickup point near your location. Please choose doorstep delivery.", "మీ దగ్గర పికప్ పాయింట్ లేదు. డోర్ డెలివరీ ఎంచుకోండి.")}</p>
+            )}
             {deliveryMethod === "DOORSTEP" && toFree > 0 && (
               <p className="mt-3 text-xs text-gray-600">{L(`Add ${inr(toFree)} more for free doorstep delivery.`, `ఉచిత డోర్ డెలివరీకి మరో ${inr(toFree)} జోడించండి.`)}</p>
             )}
           </Card>
         )}
         <Card>
-          <h2 className="mb-3 flex items-center gap-2 font-bold"><Step n={context.groupOrderId ? 2 : 3} /> {t("payment")}</h2>
+          <h2 className="mb-3 flex items-center gap-2 font-semibold"><Step n={context.groupOrderId ? 2 : 3} /> {t("payment")}</h2>
           {codOn ? (
             <div className="grid gap-3 sm:grid-cols-2" role="radiogroup">
               {([["UPI", t("upi"), QrCode], ["COD", t("cod"), Banknote]] as const).map(([val, label, Icon]) => (
@@ -175,7 +224,7 @@ function CheckoutInner() {
       </div>
 
       <Card className="h-fit md:sticky md:top-32">
-        <h2 className="mb-3 font-bold">Order summary</h2>
+        <h2 className="mb-3 font-semibold">Order summary</h2>
         <ul className="max-h-56 space-y-1 overflow-y-auto text-sm">
           {lines.map((l) => (
             <li key={l.product.id} className="flex justify-between gap-2">

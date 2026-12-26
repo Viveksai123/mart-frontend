@@ -68,7 +68,7 @@ export default function Commissions() {
         </p>
       )}
       <div className="mb-4 flex flex-wrap gap-2">
-        {tabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={cx("rounded-full border px-4 py-1.5 text-sm font-medium", tab === k ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white")}>{l}</button>)}
+        {tabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={cx("rounded-lg border px-4 py-1.5 text-sm font-medium", tab === k ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>{l}</button>)}
       </div>
 
       {tab === "ledger" && (

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Gift, MessageSquare } from "lucide-react";
 import { ReferredByCard, useCommunity } from "@/components/Community";
+import { LinkedAccounts } from "@/components/LinkedAccounts";
 import { RequireAuth } from "@/components/RequireAuth";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button, Card, Field, Input, Modal, Select, Textarea, useToast } from "@/components/ui";
@@ -17,7 +18,7 @@ interface Complaint { id: string; subject: string; message: string; status: stri
 function AccountInner() {
   const { user, setUser } = useAuth();
   const { t, L } = useLang();
-  const { data: community } = useCommunity();
+  const { data: community, reload: reloadCommunity } = useCommunity();
   const toast = useToast();
   const [villages, setVillages] = useState<Village[]>([]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -62,15 +63,15 @@ function AccountInner() {
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-6">
       <div>
-        <h1 className="text-2xl font-bold text-brand-900">{t("account")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">{t("account")}</h1>
         <p className="text-sm text-gray-600">{user!.email} · {pretty(user!.role)}</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <ReferredByCard data={community} />
+        <ReferredByCard data={community} onSaved={reloadCommunity} />
         <Card className="flex flex-col justify-center">
           <Gift className="h-8 w-8 text-sun-500" />
           <p className="mt-2 text-sm text-gray-600">{t("loyaltyPoints")}</p>
-          <p className="text-3xl font-extrabold text-brand-800">{user!.loyaltyPoints}</p>
+          <p className="text-3xl font-semibold text-brand-800">{user!.loyaltyPoints}</p>
           <p className="mt-1 text-xs text-gray-500">{L("Added after your order is delivered. Use them on future orders at checkout – they cannot be withdrawn as cash.", "ఆర్డర్ డెలివరీ అయిన తర్వాత జమ అవుతాయి. తదుపరి ఆర్డర్లలో ఉపయోగించండి – నగదుగా తీసుకోలేరు.")}</p>
         </Card>
       </div>
@@ -83,12 +84,14 @@ function AccountInner() {
               {L(`Your invite code ${user!.referralCode} · ${community?.total ?? 0} families joined`, `మీ ఆహ్వాన కోడ్ ${user!.referralCode} · ${community?.total ?? 0} కుటుంబాలు చేరాయి`)}
             </p>
           </div>
-          <span className="flex items-center gap-1 rounded-xl bg-sun-400 px-3 py-2 text-sm font-bold text-brand-900">{L("Invite", "ఆహ్వానించండి")} <ArrowRight className="h-4 w-4" /></span>
+          <span className="flex items-center gap-1 rounded-xl bg-sun-400 px-3 py-2 text-sm font-semibold tracking-tight text-gray-900">{L("Invite", "ఆహ్వానించండి")} <ArrowRight className="h-4 w-4" /></span>
         </Card>
       </Link>
 
+      <LinkedAccounts />
+
       <Card>
-        <h2 className="mb-3 font-bold">Profile & address</h2>
+        <h2 className="mb-3 font-semibold">Profile & address</h2>
         <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
           <Field label={t("name")}><Input value={form.name} onChange={set("name")} required /></Field>
           <Field label={t("phone")}><Input value={form.phone} onChange={set("phone")} pattern="[6-9][0-9]{9}" maxLength={10} inputMode="numeric" /></Field>
@@ -106,7 +109,7 @@ function AccountInner() {
 
       <Card id="support">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-bold"><MessageSquare className="h-5 w-5" /> Complaints & support</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><MessageSquare className="h-5 w-5" /> Complaints & support</h2>
           <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>New complaint</Button>
         </div>
         {complaints.length === 0 ? <p className="text-sm text-gray-500">No complaints. For order issues, open the order and use “Report a problem”.</p> : (

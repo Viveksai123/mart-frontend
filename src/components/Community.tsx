@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { HeartHandshake, MapPin, ShoppingBag, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { date } from "@/lib/format";
 import { useLang } from "@/lib/i18n";
-import { Card, cx } from "./ui";
+import { Button, Card, cx, Input, useToast } from "./ui";
 
 export interface CommunityData {
   referredBy: { name: string; referralCode: string; village?: string | null } | null;
@@ -17,14 +17,31 @@ export interface CommunityData {
 export function useCommunity() {
   const [data, setData] = useState<CommunityData | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => { api<CommunityData>("/users/me/community").then(setData).catch(() => setError(true)); }, []);
-  return { data, error };
+  const reload = useCallback(() => api<CommunityData>("/users/me/community").then(setData).catch(() => setError(true)), []);
+  useEffect(() => { reload(); }, [reload]);
+  return { data, error, reload };
 }
 
 /** "Referred by" – who brought this family into Mana Family Mart */
-export function ReferredByCard({ data, className }: { data: CommunityData | null; className?: string }) {
+export function ReferredByCard({ data, className, onSaved }: { data: CommunityData | null; className?: string; onSaved?: () => void }) {
   const { L } = useLang();
+  const toast = useToast();
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
   const by = data?.referredBy;
+  const save = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ name: string }>("/auth/me/referrer", { body: { code: code.trim() } });
+      toast(L(`${r.name} saved as your referrer`, `${r.name} సేవ్ అయ్యారు`));
+      setCode("");
+      onSaved?.();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Card className={cx("border-sun-300 bg-sun-100", className)}>
       <div className="flex items-center gap-2 text-[#6b4a12]">
@@ -35,7 +52,7 @@ export function ReferredByCard({ data, className }: { data: CommunityData | null
         <div className="mt-3 flex items-center gap-3">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-800 text-lg font-bold text-sun-300">{by.name[0]}</span>
           <div>
-            <p className="text-lg font-bold text-brand-900">{by.name}</p>
+            <p className="text-lg font-semibold tracking-tight text-gray-900">{by.name}</p>
             <p className="text-xs text-gray-600">
               {L("Invite code", "ఆహ్వాన కోడ్")} <span className="font-mono font-semibold">{by.referralCode}</span>
               {by.village && <> · <MapPin className="inline h-3 w-3" /> {by.village}</>}
@@ -43,7 +60,15 @@ export function ReferredByCard({ data, className }: { data: CommunityData | null
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-sm text-gray-700">{L("You joined directly – no one invited you.", "మీరు నేరుగా చేరారు – ఎవరూ ఆహ్వానించలేదు.")}</p>
+        <div className="mt-3">
+          <p className="text-sm text-gray-700">{L("You joined directly. Did someone invite you? Enter their invite code (within 30 days of joining).", "మీరు నేరుగా చేరారు. ఎవరైనా ఆహ్వానించారా? వారి ఆహ్వాన కోడ్ ఇవ్వండి (చేరిన 30 రోజుల్లో).")}</p>
+          {onSaved && (
+            <div className="mt-2 flex gap-2">
+              <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="FMXXXXXX" maxLength={20} aria-label={L("Invite code", "ఆహ్వాన కోడ్")} className="bg-white" />
+              <Button onClick={save} loading={busy} disabled={code.trim().length < 4}>{L("Save", "సేవ్")}</Button>
+            </div>
+          )}
+        </div>
       )}
     </Card>
   );
@@ -60,7 +85,7 @@ export function CommunityStats({ data }: { data: CommunityData | null }) {
       {items.map(({ icon: Icon, value, label }) => (
         <Card key={label} className="text-center">
           <Icon className="mx-auto h-6 w-6 text-brand-600" />
-          <p className="mt-1 text-3xl font-extrabold text-brand-800">{value}</p>
+          <p className="mt-1 text-3xl font-semibold text-brand-800">{value}</p>
           <p className="text-xs text-gray-600">{label}</p>
         </Card>
       ))}
@@ -75,7 +100,7 @@ export function CommunityMembers({ data, limit }: { data: CommunityData | null; 
   return (
     <Card>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-bold text-brand-900"><Users className="h-5 w-5" /> {L("Families in your community", "మీ సమూహంలోని కుటుంబాలు")}</h2>
+        <h2 className="flex items-center gap-2 font-semibold tracking-tight text-gray-900"><Users className="h-5 w-5" /> {L("Families in your community", "మీ సమూహంలోని కుటుంబాలు")}</h2>
         {limit && data.members.length > limit && <Link href="/community" className="text-sm font-semibold text-brand-700 hover:underline">{L("See all", "అన్నీ చూడండి")} →</Link>}
       </div>
       {list.length === 0 ? (

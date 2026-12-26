@@ -57,7 +57,7 @@ function GroupInner() {
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2"><h1 className="text-2xl font-bold text-brand-900">{g.name}</h1><StatusBadge status={g.status} /></div>
+            <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight text-gray-900">{g.name}</h1><StatusBadge status={g.status} /></div>
             <p className="text-sm text-gray-600">{g.village ? `${g.village.name}, ${g.village.mandal.name}` : "Any village"} · Coordinator {g.coordinator.name} {g.coordinator.phone}</p>
             <p className="mt-1 text-sm">Group code <b className="font-mono">{g.code}</b> · Closes {dateTime(g.closesAt)}{g.deliveryDate ? ` · Delivery ${date(g.deliveryDate)}` : ""}</p>
             {g.description && <p className="mt-2 text-sm text-gray-700">{g.description}</p>}
@@ -83,7 +83,7 @@ function GroupInner() {
             <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print bulk list</Button>
           </Card>
           <div>
-            <h2 className="mb-2 font-bold">Combined bulk purchase list</h2>
+            <h2 className="mb-2 font-semibold">Combined bulk purchase list</h2>
             <Table head={["Item", "Unit", "Total qty", "Group amount", "Retail value"]} empty={!g.bulkList?.length}>
               {g.bulkList?.map((b) => (
                 <tr key={b.productId}><Td className="font-medium">{b.name}</Td><Td>{b.unit}</Td><Td className="font-bold">{b.qty}</Td><Td>{inr(b.amount)}</Td><Td className="text-gray-500">{inr(b.retail)}</Td></tr>
@@ -94,7 +94,7 @@ function GroupInner() {
       )}
 
       <div>
-        <h2 className="mb-2 font-bold">{g.isManager ? "Family bills" : "My orders in this group"}</h2>
+        <h2 className="mb-2 font-semibold">{g.isManager ? "Family bills" : "My orders in this group"}</h2>
         <Table head={["Order", "Family", "Items", "Amount", "Payment", "Status"]} empty={!g.orders.length}>
           {g.orders.map((o) => (
             <tr key={o.id}>

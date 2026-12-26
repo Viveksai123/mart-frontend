@@ -69,7 +69,7 @@ function OrderInner() {
 
       <Card className="no-print">
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <h1 className="font-mono text-lg font-bold">{order.orderNo}</h1>
+          <h1 className="font-mono text-lg font-semibold">{order.orderNo}</h1>
           <StatusBadge status={order.status} />
           {order.paymentMethod === "UPI" && <StatusBadge status={order.paymentStatus} payment />}
           {order.groupOrder && <span className="text-xs text-gray-500">Group: {order.groupOrder.name}</span>}
@@ -93,12 +93,13 @@ function OrderInner() {
         <div className="mb-4 hidden items-center gap-3 border-b pb-4 print:flex">
           <LogoMark className="h-12 w-12" />
           <div>
-            <p className="text-xl font-extrabold text-brand-800">Mana Family Mart</p>
+            <p className="text-xl font-semibold text-brand-800">Mana Family Mart</p>
             <p className="text-xs">Every Family. Every Village. One Market.</p>
           </div>
           <div className="ml-auto text-right text-sm">
             <p className="font-bold">TAX INVOICE / BILL</p>
             <p className="font-mono">{order.orderNo}</p>
+            {order.invoiceNo && <p className="font-mono text-xs">Invoice {order.invoiceNo}</p>}
             <p>{dateTime(order.createdAt)}</p>
           </div>
         </div>
@@ -107,6 +108,14 @@ function OrderInner() {
             <p className="text-xs font-semibold uppercase text-gray-500">Deliver to</p>
             <p className="font-semibold">{order.customerName} · {order.phone}</p>
             <p className="text-gray-700">{order.addressLine}{order.village ? `, ${order.village.name}` : ""}{order.pincode ? ` – ${order.pincode}` : ""}</p>
+            <p className="mt-1 text-gray-700">
+              {order.deliveryMethod === "SHOP_PICKUP" ? "Shop pickup" : order.deliveryMethod === "COLLECTION" ? "Collection point" : "Doorstep delivery"}
+              {order.pickupPoint ? `: ${order.pickupPoint.name}` : ""}
+              {order.pickupPoint?.hours ? ` (${order.pickupPoint.hours})` : ""}
+            </p>
+            {order.pickupPoint && (
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${order.pickupPoint.latitude},${order.pickupPoint.longitude}`} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-700 underline print:hidden">Directions to pickup point</a>
+            )}
           </div>
           <div className="sm:text-right">
             <p className="text-xs font-semibold uppercase text-gray-500">Payment</p>
@@ -133,7 +142,7 @@ function OrderInner() {
           {Number(order.discount) > 0 && <div className="flex justify-between text-brand-700"><span>Discount{order.couponCode ? ` (${order.couponCode})` : ""}{order.pointsUsed ? ` + ${order.pointsUsed} pts` : ""}</span><span>−{inr(order.discount)}</span></div>}
           <div className="flex justify-between"><span>Delivery</span><span>{Number(order.deliveryFee) ? inr(order.deliveryFee) : "Free"}</span></div>
           <div className="flex justify-between border-t pt-1 text-base font-bold"><span>Grand Total</span><span>{inr(order.total)}</span></div>
-          {order.pointsEarned > 0 && <p className="text-xs text-brand-700">You earned {order.pointsEarned} loyalty points 🎉</p>}
+          {order.pointsEarned > 0 && <p className="text-xs text-brand-700">You earned {order.pointsEarned} shopping credit points</p>}
         </div>
       </Card>
 

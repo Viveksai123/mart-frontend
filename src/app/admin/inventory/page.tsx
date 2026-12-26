@@ -123,7 +123,7 @@ export default function Inventory() {
       <PageHeader title="Warehouse" sub="Stock in/out, purchase orders, suppliers, batches & expiry" />
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={cx("rounded-full border px-4 py-1.5 text-sm font-medium", tab === k ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white")}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={cx("rounded-lg border px-4 py-1.5 text-sm font-medium", tab === k ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>{l}</button>
         ))}
       </div>
 
@@ -154,13 +154,13 @@ export default function Inventory() {
       {tab === "alerts" && (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
-            <h3 className="mb-2 flex items-center gap-2 font-bold"><AlertTriangle className="h-5 w-5 text-red-500" /> Low stock</h3>
+            <h3 className="mb-2 flex items-center gap-2 font-semibold"><AlertTriangle className="h-5 w-5 text-red-500" /> Low stock</h3>
             {alerts.lowStock.length === 0 ? <p className="text-sm text-gray-500">All items are well stocked.</p> : (
               <ul className="divide-y text-sm">{alerts.lowStock.map((p) => <li key={p.id} className="flex justify-between py-2"><span>{p.name} ({p.unit})</span><Badge color="red">{p.stock} left (min {p.lowStockThreshold})</Badge></li>)}</ul>
             )}
           </Card>
           <Card>
-            <h3 className="mb-2 flex items-center gap-2 font-bold"><AlertTriangle className="h-5 w-5 text-yellow-500" /> Expiring within 30 days</h3>
+            <h3 className="mb-2 flex items-center gap-2 font-semibold"><AlertTriangle className="h-5 w-5 text-yellow-500" /> Expiring within 30 days</h3>
             {alerts.expiring.length === 0 ? <p className="text-sm text-gray-500">No batches expiring soon.</p> : (
               <ul className="divide-y text-sm">{alerts.expiring.map((b) => <li key={b.id} className="flex justify-between py-2"><span>{b.product.name} · batch {b.batchNo} · {b.qtyRemaining} pcs</span><Badge color={new Date(b.expiryDate) < new Date() ? "red" : "yellow"}>{date(b.expiryDate)}</Badge></li>)}</ul>
             )}

@@ -63,7 +63,7 @@ function GroupsInner() {
     <div className="mx-auto max-w-5xl px-4 py-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-brand-900">{t("groups")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">{t("groups")}</h1>
           <p className="text-sm text-gray-600">Families in a village order together, get bulk prices and one combined delivery. Each family pays its own bill.</p>
         </div>
         {canCreate && <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> New group order</Button>}
@@ -90,7 +90,7 @@ function GroupsInner() {
                   <span className="flex items-center gap-1"><Users className="h-4 w-4" /> {g._count.members} families</span>
                   <span className="flex items-center gap-1"><CalendarClock className="h-4 w-4" /> Closes {dateTime(g.closesAt)}</span>
                 </div>
-                {g.members.length > 0 && <p className="mt-2 text-xs font-semibold text-brand-700">✓ You are in this group</p>}
+                {g.members.length > 0 && <p className="mt-2 text-xs font-semibold text-brand-700">You are in this group</p>}
               </Card>
             </Link>
           ))}

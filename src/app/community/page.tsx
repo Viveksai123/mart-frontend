@@ -11,12 +11,12 @@ import { useLang } from "@/lib/i18n";
 function CommunityInner() {
   const { user } = useAuth();
   const { L } = useLang();
-  const { data, error } = useCommunity();
+  const { data, error, reload } = useCommunity();
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
       <div>
-        <h1 className="text-2xl font-bold text-brand-900">{L("My Community", "నా సమూహం")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">{L("My Community", "నా సమూహం")}</h1>
         <p className="text-sm text-gray-600">
           {L("Mana Family Mart works because families buy together. See who invited you, invite others and follow your community here.",
             "కుటుంబాలు కలిసి కొనడం వల్లే మన ఫ్యామిలీ మార్ట్ పనిచేస్తుంది. మిమ్మల్ని ఎవరు ఆహ్వానించారో, మీరు ఎవరిని ఆహ్వానించారో ఇక్కడ చూడండి.")}
@@ -26,7 +26,7 @@ function CommunityInner() {
 
       <div className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
         <div className="space-y-4">
-          <ReferredByCard data={data} />
+          <ReferredByCard data={data} onSaved={reload} />
           <CommunityStats data={data} />
         </div>
         <ReferralCard code={user!.referralCode} />
@@ -38,7 +38,7 @@ function CommunityInner() {
         <Card className="flex items-center gap-4 transition hover:border-brand-500">
           <UsersRound className="h-10 w-10 shrink-0 text-brand-600" />
           <div className="flex-1">
-            <p className="font-bold text-brand-900">{L("Order together with your ward", "మీ వార్డుతో కలిసి ఆర్డర్ చేయండి")}</p>
+            <p className="font-semibold tracking-tight text-gray-900">{L("Order together with your ward", "మీ వార్డుతో కలిసి ఆర్డర్ చేయండి")}</p>
             <p className="text-sm text-gray-600">{L("Join a group order in your village – delivered together, no per-family delivery fee.", "మీ గ్రామ గ్రూప్ ఆర్డర్‌లో చేరండి – అందరికీ కలిపి డెలివరీ, ఒక్కో కుటుంబానికి డెలివరీ ఛార్జీ లేదు.")}</p>
           </div>
           <ArrowRight className="h-5 w-5 text-brand-700" />

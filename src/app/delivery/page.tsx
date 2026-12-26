@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { dateTime, inr } from "@/lib/format";
 import type { Order } from "@/lib/types";
 
-interface Delivery { id: string; status: string; scheduledAt?: string | null; notes?: string | null; order: Order }
+interface Delivery { id: string; status: string; scheduledAt?: string | null; reportedAt?: string | null; notes?: string | null; order: Order }
 
 function DeliveryInner() {
   const toast = useToast();
@@ -16,11 +16,11 @@ function DeliveryInner() {
   const load = () => api<Delivery[]>("/deliveries/mine").then(setList).catch(() => setList([]));
   useEffect(() => { load(); }, []);
 
-  const update = async (d: Delivery, status: string) => {
-    if (status === "DELIVERED" && d.order.paymentMethod === "COD" && !confirm(`Collected ${inr(d.order.total)} cash from the customer?`)) return;
+  const update = async (d: Delivery, status: string, reportDelivered = false) => {
+    if (reportDelivered && d.order.paymentMethod === "COD" && !confirm(`Collected ${inr(d.order.total)} cash from the customer?`)) return;
     try {
-      await api(`/deliveries/${d.id}`, { method: "PATCH", body: { status } });
-      toast(status === "DELIVERED" ? "Marked delivered" : "Updated");
+      await api(`/deliveries/${d.id}`, { method: "PATCH", body: { status, reportDelivered: reportDelivered || undefined } });
+      toast(reportDelivered ? "Reported to admin – they will confirm the delivery" : "Updated");
       load();
     } catch (e) {
       toast((e as Error).message, "error");
@@ -43,7 +43,13 @@ function DeliveryInner() {
           </div>
           <p className="mt-2 font-semibold">{d.order.customerName}</p>
           <p className="flex items-start gap-1 text-sm text-gray-700"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {d.order.addressLine}{d.order.village ? `, ${d.order.village.name}` : ""} {d.order.pincode}</p>
-          <a href={`tel:${d.order.phone}`} className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-brand-700"><Phone className="h-4 w-4" /> {d.order.phone}</a>
+          <div className="mt-1 flex flex-wrap gap-4">
+            <a href={`tel:${d.order.phone}`} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700"><Phone className="h-4 w-4" /> {d.order.phone}</a>
+            {d.order.latitude != null && d.order.longitude != null && (
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${d.order.latitude},${d.order.longitude}`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700"><MapPin className="h-4 w-4" /> Navigate</a>
+            )}
+          </div>
           {d.scheduledAt && <p className="text-xs text-gray-500">Scheduled {dateTime(d.scheduledAt)}</p>}
           <details className="mt-2 text-sm">
             <summary className="cursor-pointer text-gray-600">{d.order.items.length} items</summary>
@@ -51,8 +57,10 @@ function DeliveryInner() {
           </details>
           <div className="mt-3 flex flex-wrap gap-2">
             {d.status === "ASSIGNED" && <Button variant="secondary" onClick={() => update(d, "PICKED")}>Picked up</Button>}
-            <Button onClick={() => update(d, "DELIVERED")}>Delivered</Button>
-            <Button variant="outline" onClick={() => update(d, "FAILED")}>Could not deliver</Button>
+            {d.reportedAt
+              ? <span className="self-center text-sm font-medium text-brand-700">Handed over · waiting for admin confirmation</span>
+              : <Button onClick={() => update(d, "PICKED", true)}>Handed over to customer</Button>}
+            {!d.reportedAt && <Button variant="outline" onClick={() => update(d, "FAILED")}>Could not deliver</Button>}
           </div>
         </Card>
       ))}

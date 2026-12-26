@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, tokenStore } from "./api";
+import { clearStoredRef, getStoredRef, REF_KEY } from "./deeplink";
 import type { Role, User } from "./types";
 
 interface AuthCtx {
@@ -13,7 +14,7 @@ interface AuthCtx {
 }
 
 const Ctx = createContext<AuthCtx>(null as never);
-export const REF_KEY = "fm_ref";
+export { REF_KEY };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -42,10 +43,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const loginWithGoogle = async (credential: string) => {
-    const referralCode = localStorage.getItem(REF_KEY) || undefined;
+    const referralCode = getStoredRef() || undefined;
     const res = await api<{ token: string; user: User }>("/auth/google", { body: { credential, referralCode } });
     tokenStore.set(res.token);
-    localStorage.removeItem(REF_KEY);
+    // keep the code if this was an existing account without a referrer – /r/CODE can still offer to save it
+    clearStoredRef();
     setUser(res.user);
     return res.user;
   };

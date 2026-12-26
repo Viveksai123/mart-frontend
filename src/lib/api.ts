@@ -45,3 +45,23 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
   }
   return data as T;
 }
+
+/** Download a file (e.g. Excel export) with the login token and save it in the browser */
+export async function download(path: string, fallbackName: string) {
+  const token = tokenStore.get();
+  const res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) {
+    let msg = "Download failed";
+    try { msg = (await res.json())?.message || msg; } catch { /* not JSON */ }
+    throw new ApiError(Array.isArray(msg) ? msg.join(", ") : msg, res.status);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

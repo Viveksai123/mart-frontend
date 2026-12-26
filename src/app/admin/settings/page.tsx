@@ -30,6 +30,7 @@ const SECTIONS: { title: string; sub?: string; fields: F[]; toggles?: Toggle[] }
     toggles: [
       { key: "collection_enabled", label: "Offer village collection point", hint: "Customer collects from the village distribution point" },
       { key: "shop_pickup_enabled", label: "Offer local shop pickup", hint: "Customer collects from a partner shop" },
+      { key: "delivery_zones_only", label: "Deliver only inside drawn zones", hint: "Orders are accepted only from locations inside an active zone (Admin → Zones). Turn off only for testing." },
     ],
   },
   {
@@ -131,7 +132,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
 
       <Card>
-        <h2 className="mb-1 flex items-center gap-2 text-lg font-bold"><QrCode className="h-5 w-5 text-brand-600" /> UPI payment</h2>
+        <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><QrCode className="h-5 w-5 text-brand-600" /> UPI payment</h2>
         <p className="mb-4 text-sm text-gray-600">Customers see this QR at checkout. After paying they enter the UPI reference (UTR), and you verify it in Orders & Payments.</p>
 
         <div className="grid gap-5 lg:grid-cols-2">
@@ -174,7 +175,7 @@ export default function SettingsPage() {
             <Button loading={busy === "upi"} onClick={() => save(["upi_id", "upi_payee_name", "upi_qr_image", "upi_qr_mode"], "upi", "UPI settings saved")}>Save UPI settings</Button>
           </div>
 
-          <div className="flex flex-col items-center rounded-2xl bg-gray-50 p-4 text-center">
+          <div className="flex flex-col items-center rounded-xl bg-gray-50 p-4 text-center">
             <p className="mb-2 text-sm font-semibold">Customer will see:</p>
             <div className="rounded-xl bg-white p-3 shadow">
               {mode === "uploaded" ? (
@@ -196,7 +197,7 @@ export default function SettingsPage() {
 
       {SECTIONS.map((sec) => (
         <Card key={sec.title}>
-          <h2 className="text-lg font-bold">{sec.title}</h2>
+          <h2 className="text-lg font-semibold">{sec.title}</h2>
           {sec.sub && <p className="mb-3 text-sm text-gray-600">{sec.sub}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             {sec.fields.map((f) => (
@@ -212,7 +213,7 @@ export default function SettingsPage() {
                     setS({ ...s, [tg.key]: e.target.checked ? "true" : "false" });
                   }} />
                 <span><b className="block">{tg.label}</b><span className="text-xs text-gray-600">{tg.hint}</span>
-                  {s[tg.key] === "true" && tg.warn && <span className="mt-1 block text-xs font-semibold text-clay">⚠ {tg.warn}</span>}</span>
+                  {s[tg.key] === "true" && tg.warn && <span className="mt-1 block text-xs font-medium text-amber-700">Warning: {tg.warn}</span>}</span>
               </label>
             ))}
           </div>

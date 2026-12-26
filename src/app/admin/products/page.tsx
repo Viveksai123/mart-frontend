@@ -76,7 +76,7 @@ export default function AdminProducts() {
         </>} />
       <Select value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-4 w-auto" aria-label="Category filter">
         <option value="">All categories</option>
-        {cats.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+        {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </Select>
       {!list ? <Spinner /> : (
         <Table head={["Item", "Unit", "MRP", "Selling", "Group", "Margin", "Stock", ""]} empty={!list.length}>
@@ -123,7 +123,7 @@ export default function AdminProducts() {
         <div className="space-y-3">
           <Field label="Name"><Input value={cat.name} onChange={(e) => setCat({ ...cat, name: e.target.value })} /></Field>
           <Field label="Telugu name"><Input value={cat.nameTe} onChange={(e) => setCat({ ...cat, nameTe: e.target.value })} /></Field>
-          <Field label="Emoji icon"><Input value={cat.icon} onChange={(e) => setCat({ ...cat, icon: e.target.value })} placeholder="🧴" /></Field>
+          <Field label="Short icon (optional)" hint="Not shown to customers in the new design"><Input value={cat.icon} onChange={(e) => setCat({ ...cat, icon: e.target.value })} /></Field>
           <Button className="w-full" onClick={addCat} disabled={cat.name.length < 2}>Add</Button>
         </div>
       </Modal>

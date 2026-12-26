@@ -45,13 +45,13 @@ function ProductsInner() {
           Creating order for customer <b>{context.customerName}</b>
         </div>
       )}
-      <h1 className="mb-4 text-2xl font-bold text-brand-900">{q ? `Results for “${q}”` : t("allProducts")}</h1>
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight text-gray-900">{q ? `Results for “${q}”` : t("allProducts")}</h1>
       <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1">
-        <Link href="/products" className={cx("whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium", !category ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white")}>{t("all")}</Link>
+        <Link href="/products" className={cx("whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-medium", !category ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>{t("all")}</Link>
         {cats.map((c) => (
           <Link key={c.id} href={`/products?category=${c.slug}`}
-            className={cx("whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium", category === c.slug ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white")}>
-            {c.icon} {ln(c)}
+            className={cx("whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-medium", category === c.slug ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>
+            {ln(c)}
           </Link>
         ))}
       </div>

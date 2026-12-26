@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BadgePercent, CalendarDays, CheckCircle2, HeartHandshake, Home as HomeIcon, MapPin, PackageCheck, QrCode, ShoppingBasket, Store, Truck, UserPlus } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, MapPin, PackageCheck, QrCode, ShieldCheck, ShoppingBasket, Store, Truck, UserPlus, Users } from "lucide-react";
 import { ReferredByCard, useCommunity } from "@/components/Community";
 import { OrderWindowBanner } from "@/components/OrderWindowBanner";
 import { ProductCard } from "@/components/ProductCard";
-import { Button, Card, Spinner } from "@/components/ui";
+import { Button, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
@@ -14,35 +14,6 @@ import { useLang, useLocalName } from "@/lib/i18n";
 import { daysLabel, orderWindow } from "@/lib/orderWindow";
 import { useSettings } from "@/lib/settings";
 import type { Category, Product } from "@/lib/types";
-
-/** Basket with rice, dal & oil between two village houses – the plan's cover art */
-function BasketArt() {
-  return (
-    <svg viewBox="0 0 360 240" className="w-full max-w-md" role="img" aria-label="A grocery basket with rice, dal and oil">
-      <rect width="360" height="240" rx="28" fill="#124d3a" />
-      <circle cx="180" cy="112" r="88" fill="#2e6b4f" />
-      <rect x="128" y="40" width="40" height="100" rx="8" fill="#e9c98f" />
-      <rect x="134" y="54" width="28" height="20" rx="4" fill="#124d3a" />
-      <text x="148" y="68" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">RICE</text>
-      <rect x="174" y="62" width="32" height="78" rx="7" fill="#d9a441" />
-      <text x="190" y="82" textAnchor="middle" fontSize="9" fontWeight="700" fill="#124d3a">DAL</text>
-      <rect x="212" y="58" width="30" height="82" rx="8" fill="#de8f4a" />
-      <rect x="219" y="46" width="16" height="14" rx="3" fill="#124d3a" />
-      <rect x="216" y="80" width="22" height="18" rx="4" fill="#faf6ee" />
-      <text x="227" y="92" textAnchor="middle" fontSize="8" fontWeight="700" fill="#124d3a">OIL</text>
-      <circle cx="118" cy="132" r="16" fill="#e0845a" /><circle cx="132" cy="138" r="14" fill="#cf6a49" />
-      <circle cx="246" cy="130" r="17" fill="#7fae86" /><circle cx="234" cy="140" r="12" fill="#9cc27f" />
-      <rect x="104" y="136" width="152" height="14" rx="5" fill="#0d3a2b" />
-      <path d="M110 150h140l-6 50a10 10 0 0 1-10 9h-108a10 10 0 0 1-10-9z" fill="#f5d99f" />
-      <path d="M122 164h116M124 178h112M126 192h108" stroke="#c18c2c" strokeWidth="1.5" />
-      <rect x="148" y="168" width="64" height="20" rx="6" fill="#faf6ee" />
-      <text x="180" y="182" textAnchor="middle" fontSize="11" fontWeight="800" fill="#124d3a">MANA</text>
-      <path d="M22 168l22-18 22 18z" fill="#2e7d57" /><rect x="28" y="168" width="32" height="26" rx="2" fill="#fff" /><rect x="40" y="178" width="8" height="16" fill="#124d3a" />
-      <path d="M294 168l22-18 22 18z" fill="#2e7d57" /><rect x="300" y="168" width="32" height="26" rx="2" fill="#fff" /><rect x="312" y="178" width="8" height="16" fill="#124d3a" />
-      <path d="M66 190h36M258 190h36" stroke="#e9c98f" strokeWidth="2" />
-    </svg>
-  );
-}
 
 export default function HomePage() {
   const { t, L, lang } = useLang();
@@ -69,12 +40,6 @@ export default function HomePage() {
     { icon: PackageCheck, title: L("Quality-checked & delivered", "నాణ్యత తనిఖీ, డెలివరీ"), sub: L("Packed for your family and delivered or kept for pickup.", "మీ కుటుంబానికి ప్యాక్ చేసి ఇంటికి లేదా పికప్‌కు.") },
   ];
 
-  const facts = [
-    { big: inr(2000), title: L("Welcome grocery kit", "వెల్కమ్ కిట్"), sub: L("About 25–30 everyday items – rice, dal, oil, spices", "సుమారు 25–30 నిత్యావసర వస్తువులు – బియ్యం, పప్పు, నూనె, మసాలాలు") },
-    { big: "₹0", title: L("Minimum on repeat orders", "రీపర్చేజ్ కనీస ఆర్డర్"), sub: L("Buy any quantity, any time the window is open", "ఎంత కావాలంటే అంత కొనండి") },
-    { big: w.enforced ? `${w.days.length} ${L("days", "రోజులు")}` : "7", title: L("Weekly order window", "వారపు ఆర్డర్ రోజులు"), sub: windowDays },
-  ];
-
   const free = Number(s?.free_delivery_above || 0);
   const deliveries = [
     { icon: Truck, title: L("Doorstep", "డోర్ డెలివరీ"), sub: L("To your home", "మీ ఇంటికి"), fee: free ? L(`Free above ${inr(free)}`, `${inr(free)} పైన ఉచితం`) : "", show: true },
@@ -84,118 +49,97 @@ export default function HomePage() {
 
   return (
     <div>
-      {/* 1. Who we are */}
-      <section className="border-b border-brand-100 bg-cream">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 md:grid-cols-2 md:py-14">
+      {/* Hero */}
+      <section className="border-b border-gray-200 bg-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 md:grid-cols-[1.15fr_1fr] md:py-16">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-sun-500">{L("Community grocery buying", "సమూహ కిరాణా కొనుగోలు")}</p>
-            <h1 className="mt-2 text-4xl font-extrabold leading-tight text-brand-800 sm:text-5xl">{t("brand")}</h1>
-            <p className="mt-2 text-2xl font-bold leading-snug text-brand-900">{t("tagline")}</p>
-            <p className="mt-4 max-w-lg text-gray-700">{t("heroSub")}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/products"><Button size="lg">{t("shopNow")}</Button></Link>
-              <Link href={user ? "/community" : "/login?next=/community"}><Button size="lg" variant="sun"><UserPlus className="h-5 w-5" /> {L("Invite families", "కుటుంబాలను ఆహ్వానించండి")}</Button></Link>
+            <p className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-medium text-gray-600">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-500" /> {L("Community grocery buying", "సమూహ కిరాణా కొనుగోలు")}
+            </p>
+            <h1 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-gray-900 sm:text-5xl">{t("tagline")}</h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-gray-600 sm:text-lg">{t("heroSub")}</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/products"><Button size="lg">{t("shopNow")} <ArrowRight className="h-4 w-4" /></Button></Link>
+              <Link href={user ? "/community" : "/login?next=/community"}><Button size="lg" variant="outline"><UserPlus className="h-4 w-4" /> {L("Invite families", "కుటుంబాలను ఆహ్వానించండి")}</Button></Link>
+            </div>
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600">
+              {[L("No minimum on repeat orders", "రీ-ఆర్డర్‌కు కనీసం లేదు"), L("UPI payments verified by our team", "UPI చెల్లింపులు మా బృందం ధృవీకరిస్తుంది"), L("Telugu & English", "తెలుగు & ఇంగ్లీష్")].map((x) => (
+                <li key={x} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-600" /> {x}</li>
+              ))}
+            </ul>
+          </div>
+
+          {/* This week panel */}
+          <div className="rounded-xl border border-gray-200 bg-white shadow-[0_8px_30px_rgba(16,24,40,0.06)]">
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+              <p className="text-sm font-semibold text-gray-900">{L("This week", "ఈ వారం")}</p>
+              {w.enforced && (
+                <span className={w.open ? "rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-inset ring-brand-200" : "rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200"}>
+                  {w.open ? L("Orders open", "ఆర్డర్లు తెరిచి ఉన్నాయి") : L("Orders closed", "ఆర్డర్లు మూసి ఉన్నాయి")}
+                </span>
+              )}
+            </div>
+            <dl className="divide-y divide-gray-100 text-sm">
+              {[
+                { icon: CalendarDays, k: L("Order days", "ఆర్డర్ రోజులు"), v: windowDays },
+                { icon: Truck, k: L("Free doorstep delivery", "ఉచిత డోర్ డెలివరీ"), v: free ? L(`From ${inr(free)}`, `${inr(free)} నుండి`) : "—" },
+                { icon: QrCode, k: L("Payment", "చెల్లింపు"), v: s?.cod_enabled === "true" ? L("UPI or cash on delivery", "UPI లేదా నగదు") : L("UPI QR", "UPI QR") },
+                { icon: ShoppingBasket, k: L("Welcome kit", "వెల్కమ్ కిట్"), v: kit ? inr(kit.price) : L("Coming soon", "త్వరలో") },
+              ].map(({ icon: Icon, k, v }) => (
+                <div key={k} className="flex items-center gap-3 px-5 py-3.5">
+                  <Icon className="h-4 w-4 text-gray-400" />
+                  <dt className="flex-1 text-gray-600">{k}</dt>
+                  <dd className="font-medium text-gray-900">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="border-t border-gray-100 px-5 py-4">
+              {kit ? (
+                <Button className="w-full" variant="secondary" onClick={() => add(kit)} disabled={kit.stock < 1}>{L("Add welcome kit to cart", "వెల్కమ్ కిట్ కార్ట్‌లో చేర్చండి")}</Button>
+              ) : (
+                <Link href="/products"><Button className="w-full" variant="secondary">{t("allProducts")}</Button></Link>
+              )}
             </div>
           </div>
-          <div className="flex justify-center"><BasketArt /></div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-12 px-4 pt-6">
-        {/* 2. Can I order today? */}
+      <div className="mx-auto max-w-7xl space-y-16 px-4 pt-8">
         <OrderWindowBanner />
 
-        {/* 3. How it works */}
+        {/* How it works */}
         <section aria-labelledby="how">
-          <h2 id="how" className="mb-4 text-2xl font-bold text-brand-900">{L("How it works", "ఇది ఎలా పనిచేస్తుంది")}</h2>
-          <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SectionTitle id="how" title={L("How it works", "ఇది ఎలా పనిచేస్తుంది")} sub={L("Four simple steps, every week.", "ప్రతి వారం నాలుగు సులభమైన దశలు.")} />
+          <ol className="grid gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-200 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map(({ icon: Icon, title, sub }, i) => (
-              <li key={title} className="relative rounded-2xl border border-brand-100 bg-white p-5">
-                <span className="absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full bg-brand-800 text-sm font-bold text-white">{i + 1}</span>
-                <Icon className="h-8 w-8 text-brand-600" />
-                <p className="mt-3 font-bold text-brand-900">{title}</p>
-                <p className="mt-1 text-sm text-gray-600">{sub}</p>
+              <li key={title} className="bg-white p-5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 text-xs font-semibold text-gray-700 tabular-nums">{i + 1}</span>
+                  <Icon className="h-4 w-4 text-brand-600" />
+                </div>
+                <p className="mt-4 font-medium text-gray-900">{title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-gray-500">{sub}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        {/* 4. Key facts from the plan */}
-        <section className="grid gap-3 sm:grid-cols-3">
-          {facts.map((f, i) => (
-            <Card key={f.title} className="bg-brand-50">
-              <p className="text-3xl font-extrabold text-brand-800">{f.big}</p>
-              <p className="mt-1 font-bold">{f.title}</p>
-              <p className="text-sm text-gray-600">{f.sub}</p>
-              {i === 0 && (kit ? (
-                <Button size="sm" className="mt-3" onClick={() => add(kit)} disabled={kit.stock < 1}>{L("Add kit to cart", "కిట్ కార్ట్‌లో చేర్చండి")}</Button>
-              ) : (
-                <p className="mt-2 text-xs text-gray-500">{L("Kit items and brands are being finalised.", "కిట్ వస్తువులు, బ్రాండ్లు ఖరారు చేస్తున్నాం.")}</p>
-              ))}
-            </Card>
-          ))}
-        </section>
-
-        {/* 5. Community */}
-        <section className="overflow-hidden rounded-3xl bg-brand-800 text-white">
-          <div className="grid gap-6 p-6 md:grid-cols-[1.3fr_1fr] md:p-8">
-            <div>
-              <HeartHandshake className="h-10 w-10 text-sun-300" />
-              <h2 className="mt-3 text-2xl font-bold">{L("Stronger together – grow your community", "కలిసి ఉంటే బలం – మీ సమూహాన్ని పెంచండి")}</h2>
-              <p className="mt-2 text-brand-100">
-                {L("When more families in your ward order together, we can buy bigger quantities and deliver to one place. Invite your neighbours with your personal code and see everyone who joined.",
-                  "మీ వార్డులో ఎక్కువ కుటుంబాలు కలిసి ఆర్డర్ చేస్తే, పెద్ద మొత్తంలో కొని ఒకే చోటకు డెలివరీ చేయగలం. మీ కోడ్‌తో పొరుగువారిని ఆహ్వానించి, ఎవరు చేరారో చూడండి.")}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-                <span className="rounded-full bg-white/10 px-3 py-1">10 {L("wards", "వార్డులు")} × 50 {L("families", "కుటుంబాలు")} = 500 {L("orders bought together", "కలిపి కొనే ఆర్డర్లు")}</span>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <Link href={user ? "/community" : "/login?next=/community"}><Button variant="sun"><UserPlus className="h-4 w-4" /> {L("Open my community", "నా సమూహం చూడండి")}</Button></Link>
-                <Link href="/groups"><Button className="border border-white/40 bg-white/10 hover:bg-white/20">{t("joinGroup")}</Button></Link>
-              </div>
-            </div>
-            {user ? <HomeReferredBy /> : (
-              <div className="rounded-2xl bg-white/10 p-5 text-sm">
-                <p className="font-bold text-sun-300">{L("Got an invite code?", "ఆహ్వాన కోడ్ ఉందా?")}</p>
-                <p className="mt-1 text-brand-100">{L("Open the invite link or QR your neighbour sent you, then sign in. We will remember who referred you.", "మీ పొరుగువారు పంపిన లింక్ లేదా QR తెరిచి లాగిన్ అవ్వండి. మిమ్మల్ని ఎవరు ఆహ్వానించారో గుర్తుంచుకుంటాము.")}</p>
-                <Link href="/login"><Button size="sm" variant="sun" className="mt-3">{t("login")}</Button></Link>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* 6. Delivery choices */}
+        {/* Shop */}
         <section>
-          <h2 className="mb-4 text-2xl font-bold text-brand-900">{L("Choose how you receive your order", "మీ ఆర్డర్ ఎలా అందుకోవాలో ఎంచుకోండి")}</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {deliveries.map(({ icon: Icon, title, sub, fee }) => (
-              <Card key={title} className="flex items-start gap-3">
-                <Icon className="h-8 w-8 shrink-0 text-brand-600" />
-                <div><p className="font-bold">{title}</p><p className="text-sm text-gray-600">{sub}</p>{fee && <p className="mt-1 text-xs font-semibold text-brand-700">{fee}</p>}</div>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* 7. Shop */}
-        <section>
-          <h2 className="mb-4 text-2xl font-bold text-brand-900">{t("categories")}</h2>
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+          <SectionTitle title={t("categories")} action={<Link href="/products" className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-800">{t("allProducts")} <ChevronRight className="h-4 w-4" /></Link>} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {cats.map((c) => (
               <Link key={c.id} href={`/products?category=${c.slug}`}
-                className="flex flex-col items-center gap-2 rounded-2xl border border-brand-100 bg-white p-4 text-center transition hover:border-brand-500 hover:shadow">
-                <span className="text-3xl" aria-hidden>{c.icon}</span>
-                <span className="text-xs font-semibold leading-tight text-gray-800">{ln(c)}</span>
+                className="group flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-800 transition hover:border-brand-300 hover:text-brand-800">
+                <span className="truncate">{ln(c)}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
               </Link>
             ))}
           </div>
         </section>
 
         <section>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-2xl font-bold text-brand-900"><BadgePercent className="h-6 w-6 text-sun-500" /> {L("Daily essentials", "నిత్యావసరాలు")}</h2>
-            <Link href="/products" className="text-sm font-semibold text-brand-700 hover:underline">{t("allProducts")} →</Link>
-          </div>
+          <SectionTitle title={L("Daily essentials", "నిత్యావసరాలు")} sub={L("Bought in bulk for the whole community.", "మొత్తం సమూహం కోసం బల్క్‌గా కొన్నవి.")} />
           {!products ? <Spinner /> : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {products.filter((p) => p.sku !== s?.welcome_kit_sku).slice(0, 10).map((p) => <ProductCard key={p.id} p={p} />)}
@@ -203,10 +147,63 @@ export default function HomePage() {
           )}
         </section>
 
-        <p className="flex items-center gap-2 text-xs text-gray-500"><HomeIcon className="h-3.5 w-3.5" /><CalendarDays className="h-3.5 w-3.5" />
+        {/* Community */}
+        <section className="grid gap-8 rounded-xl border border-gray-200 bg-white p-6 md:grid-cols-[1.3fr_1fr] md:p-10">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-medium text-brand-700"><Users className="h-4 w-4" /> {L("Community", "సమూహం")}</p>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-gray-900 sm:text-3xl">{L("More families, better prices", "ఎక్కువ కుటుంబాలు, మంచి ధరలు")}</h2>
+            <p className="mt-3 max-w-xl leading-relaxed text-gray-600">
+              {L("When more families in your ward order together, we buy larger quantities and deliver to one place. Invite neighbours with your personal code and see everyone who joined.",
+                "మీ వార్డులో ఎక్కువ కుటుంబాలు కలిసి ఆర్డర్ చేస్తే, పెద్ద మొత్తంలో కొని ఒకే చోటకు డెలివరీ చేయగలం. మీ కోడ్‌తో పొరుగువారిని ఆహ్వానించి, ఎవరు చేరారో చూడండి.")}
+            </p>
+            <dl className="mt-6 grid max-w-md grid-cols-3 gap-4 border-t border-gray-100 pt-6">
+              {[["10", L("wards", "వార్డులు")], ["50", L("families each", "కుటుంబాలు")], ["500", L("orders together", "కలిపి ఆర్డర్లు")]].map(([n, l]) => (
+                <div key={l}><dt className="text-2xl font-semibold tabular-nums text-gray-900">{n}</dt><dd className="text-xs text-gray-500">{l}</dd></div>
+              ))}
+            </dl>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={user ? "/community" : "/login?next=/community"}><Button><UserPlus className="h-4 w-4" /> {L("Open my community", "నా సమూహం చూడండి")}</Button></Link>
+              <Link href="/groups"><Button variant="outline">{t("joinGroup")}</Button></Link>
+            </div>
+          </div>
+          {user ? <HomeReferredBy /> : (
+            <div className="self-start rounded-lg border border-gray-200 bg-gray-50 p-5 text-sm">
+              <p className="font-medium text-gray-900">{L("Have an invite code?", "ఆహ్వాన కోడ్ ఉందా?")}</p>
+              <p className="mt-1 leading-relaxed text-gray-600">{L("Open the invite link or QR your neighbour sent you, then sign in. We remember who referred you.", "మీ పొరుగువారు పంపిన లింక్ లేదా QR తెరిచి లాగిన్ అవ్వండి. మిమ్మల్ని ఎవరు ఆహ్వానించారో గుర్తుంచుకుంటాము.")}</p>
+              <Link href="/login"><Button size="sm" variant="outline" className="mt-4">{t("login")}</Button></Link>
+            </div>
+          )}
+        </section>
+
+        {/* Delivery choices */}
+        <section>
+          <SectionTitle title={L("Delivery options", "డెలివరీ ఎంపికలు")} sub={L("Choose at checkout based on your location.", "మీ లొకేషన్ ఆధారంగా చెక్అవుట్‌లో ఎంచుకోండి.")} />
+          <div className="grid gap-3 sm:grid-cols-3">
+            {deliveries.map(({ icon: Icon, title, sub, fee }) => (
+              <div key={title} className="flex items-start gap-4 rounded-xl border border-gray-200 bg-white p-5">
+                <span className="rounded-lg border border-gray-200 p-2 text-gray-700"><Icon className="h-4 w-4" /></span>
+                <div><p className="font-medium text-gray-900">{title}</p><p className="text-sm text-gray-500">{sub}</p>{fee && <p className="mt-1.5 text-xs font-medium text-brand-700">{fee}</p>}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <p className="flex items-start gap-2 border-t border-gray-200 pt-6 text-xs text-gray-500"><ShieldCheck className="h-4 w-4 shrink-0" />
           {L("Prices and delivery fees are shown before you pay. Shopping credits can be used on future orders only.", "చెల్లించే ముందే ధరలు, డెలివరీ ఛార్జీలు చూపిస్తాము. షాపింగ్ క్రెడిట్లు తదుపరి ఆర్డర్లలో మాత్రమే ఉపయోగించవచ్చు.")}
         </p>
       </div>
+    </div>
+  );
+}
+
+function SectionTitle({ id, title, sub, action }: { id?: string; title: string; sub?: string; action?: React.ReactNode }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <h2 id={id} className="text-xl font-semibold tracking-tight text-gray-900 sm:text-2xl">{title}</h2>
+        {sub && <p className="mt-1 text-sm text-gray-500">{sub}</p>}
+      </div>
+      {action}
     </div>
   );
 }
@@ -216,11 +213,11 @@ function HomeReferredBy() {
   const { L } = useLang();
   return (
     <div className="space-y-3">
-      <ReferredByCard data={data} className="text-gray-900" />
+      <ReferredByCard data={data} />
       {data && (
-        <div className="rounded-2xl bg-white/10 p-4 text-center">
-          <p className="text-3xl font-extrabold text-sun-300">{data.total}</p>
-          <p className="text-sm text-brand-100">{L("families joined with your code", "మీ కోడ్‌తో చేరిన కుటుంబాలు")}</p>
+        <div className="rounded-lg border border-gray-200 p-4">
+          <p className="text-2xl font-semibold tabular-nums text-gray-900">{data.total}</p>
+          <p className="text-sm text-gray-500">{L("families joined with your code", "మీ కోడ్‌తో చేరిన కుటుంబాలు")}</p>
         </div>
       )}
     </div>

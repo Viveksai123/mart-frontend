@@ -19,7 +19,7 @@ function OrdersInner() {
   if (!orders) return <Spinner />;
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
-      <h1 className="mb-4 text-2xl font-bold text-brand-900">{t("myOrders")}</h1>
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight text-gray-900">{t("myOrders")}</h1>
       {orders.length === 0 ? (
         <Empty icon={<Package className="h-10 w-10" />} title="No orders yet">
           <Link href="/products"><Button>{t("startShopping")}</Button></Link>
@@ -28,7 +28,7 @@ function OrdersInner() {
         <ul className="space-y-3">
           {orders.map((o) => (
             <li key={o.id}>
-              <Link href={`/orders/${o.id}`} className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 hover:border-brand-500">
+              <Link href={`/orders/${o.id}`} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 hover:border-brand-500">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-semibold">{o.orderNo}</span>

@@ -23,7 +23,7 @@ const COLORS = ["#16803c", "#facc15", "#22a04b", "#eab308", "#0f552a", "#86efac"
 function RegionChart({ title, data }: { title: string; data: { name: string; sales: number }[] }) {
   return (
     <Card>
-      <h3 className="mb-3 font-bold">{title}</h3>
+      <h3 className="mb-3 font-semibold">{title}</h3>
       {data.length === 0 ? <p className="py-10 text-center text-sm text-gray-500">No sales yet</p> : (
         <div className="h-56">
           <ResponsiveContainer>
@@ -51,7 +51,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={`Namaste, ${user?.name.split(" ")[0]} 👋`} sub="Business overview"
+      <PageHeader title={`Welcome back, ${user?.name.split(" ")[0]}`} sub="Business overview"
         actions={<Select value={days} onChange={(e) => setDays(e.target.value)} className="w-auto" aria-label="Period">
           <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option>
         </Select>} />
@@ -71,7 +71,7 @@ export default function AdminDashboard() {
 
           <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
             <Card>
-              <h3 className="mb-3 font-bold">Daily sales</h3>
+              <h3 className="mb-3 font-semibold">Daily sales</h3>
               <div className="h-64">
                 <ResponsiveContainer>
                   <AreaChart data={d.daily}>
@@ -86,7 +86,7 @@ export default function AdminDashboard() {
               </div>
             </Card>
             <Card>
-              <h3 className="mb-3 font-bold">Orders by status</h3>
+              <h3 className="mb-3 font-semibold">Orders by status</h3>
               <div className="h-48">
                 <ResponsiveContainer>
                   <PieChart>
@@ -110,7 +110,7 @@ export default function AdminDashboard() {
           </div>
 
           <Card>
-            <h3 className="mb-3 font-bold">Top products</h3>
+            <h3 className="mb-3 font-semibold">Top products</h3>
             {d.topProducts.length === 0 ? <p className="text-sm text-gray-500">No sales yet</p> : (
               <ul className="divide-y divide-gray-100 text-sm">
                 {d.topProducts.map((p, i) => (

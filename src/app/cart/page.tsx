@@ -30,7 +30,7 @@ export default function CartPage() {
   return (
     <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-[1fr_320px]">
       <div>
-        <h1 className="mb-4 text-2xl font-bold text-brand-900">{t("cart")}</h1>
+        <h1 className="mb-4 text-2xl font-semibold tracking-tight text-gray-900">{t("cart")}</h1>
         <OrderWindowBanner compact className="mb-3" />
         {(context.groupOrderId || context.customerId) && (
           <div className="mb-3 flex items-center justify-between rounded-xl bg-sun-100 px-4 py-2 text-sm">
@@ -43,8 +43,8 @@ export default function CartPage() {
         )}
         <ul className="space-y-3">
           {lines.map(({ product: p, qty }) => (
-            <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-3">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-2xl" aria-hidden>🛒</div>
+            <li key={p.id} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-3">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-gray-300" aria-hidden><ShoppingBasket className="h-6 w-6" strokeWidth={1.5} /></div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{ln(p)}</p>
                 <p className="text-xs text-gray-500">{p.unit} · {inr(unitPrice(p))} each</p>
@@ -69,7 +69,7 @@ export default function CartPage() {
             <div className="rounded-xl bg-brand-50 p-3 text-xs text-brand-900">
               {toFree > 0
                 ? L(`Add ${inr(toFree)} more for free doorstep delivery`, `ఉచిత డోర్ డెలివరీకి మరో ${inr(toFree)} జోడించండి`)
-                : L("🎉 You get free doorstep delivery", "🎉 మీకు ఉచిత డోర్ డెలివరీ")}
+                : L("You get free doorstep delivery", "మీకు ఉచిత డోర్ డెలివరీ")}
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.min(100, (subtotal / freeAt) * 100)}%` }} /></div>
             </div>
           )}

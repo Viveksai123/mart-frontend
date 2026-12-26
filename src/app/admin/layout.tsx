@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3, Boxes, ClipboardList, FileClock, IndianRupee, LifeBuoy, MapPinned, Package, Settings, Ticket, Truck, Users, UsersRound,
+  BarChart3, Boxes, ClipboardList, FileClock, FileSpreadsheet, IndianRupee, LifeBuoy, MapPinned, Package, Settings, Ticket, Truck, Users, UsersRound,
 } from "lucide-react";
 import { RequireAuth } from "@/components/RequireAuth";
 import { cx } from "@/components/ui";
@@ -14,6 +14,8 @@ const A = "SUPER_ADMIN", W = "WAREHOUSE_MANAGER", AC = "ACCOUNTS_MANAGER", D = "
 export const NAV: { href: string; label: string; icon: typeof BarChart3; roles: Role[] }[] = [
   { href: "/admin", label: "Dashboard", icon: BarChart3, roles: [A, W, AC, D, M, V] },
   { href: "/admin/orders", label: "Orders & Payments", icon: ClipboardList, roles: [A, W, AC, D, M, V] },
+  { href: "/admin/reports", label: "Reports & Excel", icon: FileSpreadsheet, roles: [A, AC] },
+  { href: "/admin/zones", label: "Delivery zones", icon: MapPinned, roles: [A, W, D] },
   { href: "/admin/products", label: "Products", icon: Package, roles: [A, W] },
   { href: "/admin/inventory", label: "Warehouse", icon: Boxes, roles: [A, W] },
   { href: "/admin/deliveries", label: "Deliveries", icon: Truck, roles: [A, W] },
@@ -33,16 +35,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const items = NAV.filter((n) => user && n.roles.includes(user.role));
   return (
     <RequireAuth roles={STAFF}>
-      <div className="mx-auto flex max-w-[1400px] gap-6 px-4 py-6">
+      <div className="mx-auto flex max-w-[1400px] gap-8 px-4 py-8">
         <aside className="no-print hidden w-60 shrink-0 lg:block">
-          <div className="sticky top-32 rounded-2xl border border-gray-200 bg-white p-3">
-            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{user && pretty(user.role)}</p>
+          <div className="sticky top-24">
+            <p className="px-3 pb-3 text-xs font-medium text-gray-400">{user && pretty(user.role)}</p>
             <nav className="space-y-0.5" aria-label="Admin">
               {items.map(({ href, label, icon: Icon }) => {
                 const active = href === "/admin" ? path === "/admin" : path.startsWith(href);
                 return (
-                  <Link key={href} href={href} className={cx("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium", active ? "bg-brand-600 text-white" : "text-gray-700 hover:bg-brand-50")}>
-                    <Icon className="h-4 w-4" /> {label}
+                  <Link key={href} href={href} className={cx("flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors", active ? "bg-white text-gray-900 shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-gray-200" : "text-gray-600 hover:bg-white/70 hover:text-gray-900")}>
+                    <Icon className={cx("h-4 w-4", active ? "text-brand-700" : "text-gray-400")} /> {label}
                   </Link>
                 );
               })}
@@ -53,7 +55,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <nav className="no-print -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden" aria-label="Admin">
             {items.map(({ href, label }) => {
               const active = href === "/admin" ? path === "/admin" : path.startsWith(href);
-              return <Link key={href} href={href} className={cx("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium", active ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white")}>{label}</Link>;
+              return <Link key={href} href={href} className={cx("whitespace-nowrap rounded-lg border px-3 py-1.5 text-sm font-medium", active ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>{label}</Link>;
             })}
           </nav>
           {children}

@@ -101,7 +101,7 @@ function AssociateInner() {
             <p className="flex items-center gap-2 font-bold"><Target className="h-5 w-5 text-brand-600" /> This month</p>
             <p className="text-sm text-gray-600">{perf?.monthOrders ?? 0} delivered orders</p>
           </div>
-          <p className="mt-2 text-3xl font-extrabold text-brand-800">{inr(perf?.monthSales)}</p>
+          <p className="mt-2 text-3xl font-semibold text-brand-800">{inr(perf?.monthSales)}</p>
           {perf?.monthlyTarget ? (
             <>
               <div className="mt-3 h-3 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-valuenow={targetPct} aria-valuemin={0} aria-valuemax={100}>
@@ -135,7 +135,7 @@ function AssociateInner() {
       </p>
 
       <section>
-        <h2 className="mb-2 font-bold">My customers</h2>
+        <h2 className="mb-2 font-semibold">My customers</h2>
         <Table head={["Name", "Phone", "Village", "Orders", "Joined", ""]} empty={!customers.length}>
           {customers.map((c) => (
             <tr key={c.id}>
@@ -148,7 +148,7 @@ function AssociateInner() {
       </section>
 
       <section>
-        <h2 className="mb-2 font-bold">Commission history</h2>
+        <h2 className="mb-2 font-semibold">Commission history</h2>
         <Table head={["Date", "Type", "Order", "Base", "Rate", "Amount", "Status"]} empty={!earn?.ledger.length}>
           {earn?.ledger.map((l) => (
             <tr key={l.id}>
@@ -161,7 +161,7 @@ function AssociateInner() {
       </section>
 
       <section>
-        <h2 className="mb-2 font-bold">Payout requests</h2>
+        <h2 className="mb-2 font-semibold">Payout requests</h2>
         <Table head={["Requested", "Amount", "UPI ID", "Status", "Reference"]} empty={!earn?.payouts.length}>
           {earn?.payouts.map((p) => (
             <tr key={p.id}><Td>{date(p.requestedAt)}</Td><Td className="font-semibold">{inr(p.amount)}</Td><Td>{p.upiId}</Td><Td><StatusBadge status={p.status} /></Td><Td className="font-mono text-xs">{p.reference ?? p.note ?? "—"}</Td></tr>

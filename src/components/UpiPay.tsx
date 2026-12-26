@@ -41,7 +41,7 @@ export function UpiPay({ order, onPaid }: { order: Order; onPaid: (o: Order) => 
 
   return (
     <Card className="border-sun-300 bg-sun-100/40">
-      <h3 className="mb-1 text-lg font-bold text-brand-900">Pay {inr(order.total)} by UPI</h3>
+      <h3 className="mb-1 text-lg font-semibold tracking-tight text-gray-900">Pay {inr(order.total)} by UPI</h3>
       <p className="mb-4 text-sm text-gray-600">{t("scanToPay")}</p>
       {useUploaded && (
         <p className="mb-4 rounded-xl bg-white px-4 py-3 text-center text-sm">
@@ -49,7 +49,7 @@ export function UpiPay({ order, onPaid }: { order: Order; onPaid: (o: Order) => 
         </p>
       )}
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-        <div className="rounded-2xl bg-white p-3 shadow-sm">
+        <div className="rounded-xl bg-white p-3 shadow-sm">
           {useUploaded ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={settings.upi_qr_image} alt={`UPI QR code for ${settings.upi_payee_name}`} className="h-[200px] w-[200px] object-contain" />

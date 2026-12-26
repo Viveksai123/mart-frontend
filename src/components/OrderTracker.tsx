@@ -25,7 +25,7 @@ export function OrderTracker({ status }: { status: OrderStatus }) {
             <div className="flex w-full items-center">
               <div className={cx("h-1 flex-1", i === 0 ? "invisible" : i <= idx ? "bg-brand-600" : "bg-gray-200")} />
               <div className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold",
-                i <= idx ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white text-gray-400")}>
+                i <= idx ? "border-brand-800 bg-brand-800 text-white" : "border-gray-300 bg-white text-gray-400")}>
                 {i < idx || status === "DELIVERED" ? <Check className="h-4 w-4" /> : i + 1}
               </div>
               <div className={cx("h-1 flex-1", i === steps.length - 1 ? "invisible" : i < idx ? "bg-brand-600" : "bg-gray-200")} />

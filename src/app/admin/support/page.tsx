@@ -35,8 +35,8 @@ export default function Support() {
     <div>
       <PageHeader title="Returns & Complaints" />
       <div className="mb-4 flex gap-2">
-        <button onClick={() => setTab("complaints")} className={cx("rounded-full border px-4 py-1.5 text-sm font-medium", tab === "complaints" ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white")}>Complaints ({comps.filter((x) => ["OPEN", "IN_PROGRESS"].includes(x.status)).length})</button>
-        {canReturns && <button onClick={() => setTab("returns")} className={cx("rounded-full border px-4 py-1.5 text-sm font-medium", tab === "returns" ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white")}>Returns & refunds ({rets.filter((x) => ["REQUESTED", "APPROVED"].includes(x.status)).length})</button>}
+        <button onClick={() => setTab("complaints")} className={cx("rounded-lg border px-4 py-1.5 text-sm font-medium", tab === "complaints" ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>Complaints ({comps.filter((x) => ["OPEN", "IN_PROGRESS"].includes(x.status)).length})</button>
+        {canReturns && <button onClick={() => setTab("returns")} className={cx("rounded-lg border px-4 py-1.5 text-sm font-medium", tab === "returns" ? "border-brand-800 bg-brand-800 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-300")}>Returns & refunds ({rets.filter((x) => ["REQUESTED", "APPROVED"].includes(x.status)).length})</button>}
       </div>
 
       {tab === "complaints" && (
